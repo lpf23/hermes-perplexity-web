@@ -2,7 +2,7 @@
 
 A web backend for [Hermes Agent](https://github.com/NousResearch/hermes-agent) that will send `web_search` to Perplexity's Search API and `web_extract` to its Context API, as a provider named `plexity`.
 
-**Status: 0.1.0 skeleton. Search and extract are not implemented yet** and send nothing. Don't set it as a backend.
+**Status: 0.1.0, in progress. Search and extract are not implemented yet** and send nothing. Don't set it as a backend.
 
 Hermes already bundles a backend named `perplexity`. This plugin uses its own name, so both can be installed. They share `PERPLEXITY_API_KEY`, so a profile using this plugin must set the backends explicitly once it works:
 
@@ -20,7 +20,7 @@ The tests use Hermes's real plugin discovery with a mocked HTTP transport, so th
 HERMES_SOURCE=/path/to/hermes-agent bash scripts/test.sh
 ```
 
-`tests/fixtures/` holds live responses recorded on 2026-12-11, with snippets and Markdown cut to 200 characters. For the four captures made with curl, the request payload was not saved; each says what is known in `request.note`.
+`tests/fixtures/` holds live responses recorded on 2026-12-11, with snippets and Markdown cut to 200 characters. The payloads of the four curl captures were filled in from the commands that made them.
 
 ## License
 
