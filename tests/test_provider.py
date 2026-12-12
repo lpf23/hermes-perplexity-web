@@ -2,131 +2,18 @@
 
 Registration, selection, search, the retry machinery ported from
 hermes-deepseek-web 0.2.0, Perplexity's errors, the no-cookie rule, and the Phase 0
-fixtures. extract() is not built yet, and must send nothing.
+fixtures. Extract is in test_extract.py; the shared harness is in conftest.py and support.py.
 """
 
 import asyncio
 import json
 import shutil
-import sys
 import time
 from pathlib import Path
 
 import httpx
 import pytest
-
-PLUGIN = "hermes-perplexity-web"
-KEY = "pplx-test-0123456789"
-ROOT = Path(__file__).resolve().parents[1]
-URL = "https://api.perplexity.test/endpoint"
-
-
-def install(tmp_path, monkeypatch, web=None):
-    """Install this checkout as a user plugin in a throwaway profile and discover it."""
-    home = tmp_path / "profile"
-    plugin_dir = home / "plugins" / PLUGIN
-    plugin_dir.mkdir(parents=True)
-    for filename in ("plugin.yaml", "__init__.py", "provider.py"):
-        shutil.copy2(ROOT / filename, plugin_dir / filename)
-    config = {"plugins": {"enabled": [PLUGIN]}}
-    if web:
-        config["web"] = web
-    # JSON is valid YAML; Hermes does not ship PyYAML.
-    (home / "config.yaml").write_text(json.dumps(config), encoding="utf-8")
-    monkeypatch.setenv("HERMES_HOME", str(home))
-    monkeypatch.setenv("HERMES_BUNDLED_PLUGINS", str(tmp_path / "empty-bundled"))
-    monkeypatch.delenv("PERPLEXITY_API_KEY", raising=False)
-    monkeypatch.delenv("PLEXITY_SEARCH_TYPE", raising=False)
-    from hermes_cli.plugins import _ensure_plugins_discovered
-    from agent.web_search_registry import get_provider
-
-    _ensure_plugins_discovered(force=True)
-    return get_provider("plexity")
-
-
-@pytest.fixture
-def provider(tmp_path, monkeypatch):
-    found = install(tmp_path, monkeypatch)
-    assert found is not None, "the installed plugin must register the 'plexity' provider"
-    return found
-
-
-@pytest.fixture
-def module(provider):
-    """The plugin's provider module, as Hermes loaded it."""
-    return sys.modules[type(provider).__module__]
-
-
-@pytest.fixture(autouse=True)
-def instant_retries(request, monkeypatch):
-    """Retries wait 0 seconds, unless a test sets its own delays.
-
-    Only tests that use the ``provider`` fixture (directly or through another) get this."""
-    if "provider" in request.fixturenames:
-        mod = request.getfixturevalue("module")
-        monkeypatch.setattr(mod, "RETRY_DELAYS", (0.0, 0.0))
-        monkeypatch.setattr(mod, "RETRY_AFTER_MAX", 0.0)
-
-
-@pytest.fixture
-def keyed(provider, monkeypatch):
-    monkeypatch.setenv("PERPLEXITY_API_KEY", KEY)
-    return provider
-
-
-@pytest.fixture
-def requests(monkeypatch):
-    """Route every httpx client through ``handler``; record what was sent."""
-    seen = []
-    state = {"handler": None}
-
-    def dispatch(request):
-        seen.append(request)
-        return state["handler"](request)
-
-    mock = httpx.MockTransport(dispatch)
-    sync_client, async_client = httpx.Client, httpx.AsyncClient
-    monkeypatch.setattr(httpx, "Client", lambda **kw: sync_client(transport=mock, **kw))
-    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: async_client(transport=mock, **kw))
-
-    def use(handler):
-        state["handler"] = handler
-        return seen
-
-    return use
-
-
-@pytest.fixture
-def waits(module, monkeypatch):
-    """Record each retry wait instead of sleeping, with jitter off and the real backoff values."""
-    recorded = []
-
-    def pause(seconds):
-        recorded.append(seconds)
-        return True
-
-    async def apause(seconds):
-        recorded.append(seconds)
-        await asyncio.sleep(0)
-        return True
-
-    monkeypatch.setattr(module, "_pause", pause)
-    monkeypatch.setattr(module, "_apause", apause)
-    monkeypatch.setattr(module, "_jitter", lambda delay: delay)
-    monkeypatch.setattr(module, "RETRY_DELAYS", (1.0, 3.0))
-    monkeypatch.setattr(module, "RETRY_AFTER_MAX", 10.0)
-    return recorded
-
-
-def error(status, **headers):
-    return httpx.Response(status, json={"error": {"message": "no", "type": "x", "code": status}}, headers=headers)
-
-
-def send(module, budget=None):
-    budget = module.CALL_BUDGET if budget is None else budget
-    with httpx.Client() as client:
-        return module._send(client, URL, {}, {}, time.monotonic() + budget, "search")
-
+from support import FIXTURES_DIR, KEY, ROOT, SET_COOKIES, URL, error, install, recorded, send, sent
 
 # --- registration and selection ------------------------------------------------
 
@@ -180,6 +67,54 @@ def test_manifest_matches_the_provider(module):
     assert 'requires_hermes: ">=0.21.6"' in manifest
 
 
+def test_the_user_agent_version_is_read_from_the_manifest(keyed, requests, module):
+    [version] = [line.split(":", 1)[1].strip().strip('"')
+                 for line in (ROOT / "plugin.yaml").read_text(encoding="utf-8").splitlines()
+                 if line.startswith("version:")]
+    seen = requests(lambda r: httpx.Response(200, json={"results": []}))
+
+    keyed.search("q")
+
+    assert module.VERSION == version
+    assert seen[0].headers["user-agent"] == f"hermes-perplexity-web/{version}"
+
+
+def bundled_perplexity(tmp_path):
+    """A bundled-plugins folder holding only Hermes' own ``perplexity`` backend, or ``None``."""
+    import hermes_cli
+
+    source = Path(hermes_cli.__file__).resolve().parents[1] / "plugins" / "web"
+    if not (source / "perplexity" / "plugin.yaml").is_file():
+        return None
+    bundled = tmp_path / "bundled"
+    shutil.copytree(source / "perplexity", bundled / "web" / "perplexity")
+    for name in ("__init__.py", "_common.py"):
+        if (source / name).is_file():
+            shutil.copy2(source / name, bundled / "web" / name)
+    return bundled
+
+
+@pytest.mark.parametrize("backend", ["plexity", "perplexity"])
+def test_plexity_and_the_bundled_perplexity_coexist(tmp_path, monkeypatch, backend):
+    from agent.web_search_registry import get_active_extract_provider, get_active_search_provider, get_provider
+
+    bundled = bundled_perplexity(tmp_path)
+    if bundled is None:
+        pytest.skip("this Hermes checkout has no bundled perplexity backend")
+    plexity = install(tmp_path, monkeypatch, web={"search_backend": backend, "extract_backend": backend},
+                      bundled=bundled)
+    monkeypatch.setenv("PERPLEXITY_API_KEY", KEY)
+    bundled_provider = get_provider("perplexity")
+
+    assert plexity is not None and plexity.name == "plexity"
+    assert bundled_provider is not None and bundled_provider is not plexity
+    assert type(bundled_provider).__module__ != type(plexity).__module__
+    # The shared key makes both available, so only the explicit backend decides.
+    assert plexity.is_available() and bundled_provider.is_available()
+    chosen = plexity if backend == "plexity" else bundled_provider
+    assert get_active_search_provider() is chosen and get_active_extract_provider() is chosen
+
+
 def test_headers_identify_only_this_plugin(module):
     headers = module._headers(KEY)
 
@@ -197,10 +132,6 @@ def results(*rows):
 
 def row(**fields):
     return {"title": "T", "url": "https://r.test/", "snippet": "S", **fields}
-
-
-def sent(request):
-    return json.loads(request.content)
 
 
 def test_search_posts_exactly_the_documented_fields(keyed, requests):
@@ -343,6 +274,34 @@ def test_search_refuses_an_empty_query_without_a_request(keyed, requests, query)
     assert seen == []
 
 
+def test_search_refuses_a_query_over_8192_characters_without_a_request(keyed, requests):
+    seen = requests(lambda r: pytest.fail("no request expected"))
+
+    result = keyed.search("x" * 8193)
+
+    assert result["success"] is False and "8193" in result["error"] and "8192" in result["error"]
+    assert seen == []
+
+
+def test_search_sends_a_query_of_exactly_8192_characters(keyed, requests):
+    seen = requests(results())
+
+    keyed.search("  " + "x" * 8192 + "  ")
+
+    assert sent(seen[0])["query"] == "x" * 8192
+
+
+@pytest.mark.parametrize("limit,max_results", [
+    ("7", 7), (7.9, 7), ("abc", 5), (float("nan"), 5), (float("inf"), 5), ([], 5), ({}, 5), ("0", 5),
+    ("-2", 1), (True, 1), (10**30, 20),
+])
+def test_an_odd_limit_never_breaks_search(keyed, requests, limit, max_results):
+    seen = requests(results())
+
+    assert keyed.search("q", limit=limit)["success"] is True
+    assert sent(seen[0])["max_results"] == max_results
+
+
 @pytest.mark.parametrize("query", [
     "x" * 300, "site:kernel.org release notes", "after:2026-01-01 -site:a.com lang:de news",
 ])
@@ -461,18 +420,7 @@ def test_a_retried_search_sends_no_cookie_back(keyed, requests):
     assert len(seen) == 2 and "cookie" not in seen[1].headers
 
 
-# --- extract is not built yet --------------------------------------------------
-
-
-def test_extract_is_not_built_yet_and_sends_nothing(keyed, requests):
-    seen = requests(lambda r: pytest.fail("no request expected"))
-    urls = ["https://example.com/a", "https://example.com/b"]
-
-    docs = asyncio.run(keyed.extract(urls))
-
-    assert [d["url"] for d in docs] == urls
-    assert all("not implemented" in d["error"] and d["content"] == "" for d in docs)
-    assert seen == []
+# --- source hygiene ------------------------------------------------------------
 
 
 @pytest.mark.parametrize("filename", ["provider.py", "__init__.py", "plugin.yaml"])
@@ -487,7 +435,7 @@ def test_urls_and_limits_are_perplexitys(module):
     assert module.SEARCH_URL == "https://api.perplexity.ai/search"
     assert module.CONTEXT_URL == "https://api.perplexity.ai/v1/context"
     assert module.SEARCH_LIMIT_MAX == 20
-    assert not hasattr(module, "QUERY_MAX"), "Perplexity needs no local query length cap"
+    assert module.SEARCH_QUERY_MAX == 8192, "Perplexity's own limit, from its 400 error text"
 
 
 # --- retry machinery, ported from hermes-deepseek-web 0.2.0 --------------------
@@ -603,13 +551,6 @@ def test_waiting_to_retry_does_not_hold_the_concurrency_slot(module, requests, w
 
 def reply(status, type_="x", message="upstream says no", **extra):
     return httpx.Response(status, json={"error": {"message": message, "type": type_, "code": status, **extra}})
-
-
-def recorded(name):
-    """A Phase 0 fixture as an httpx response."""
-    fixture = json.loads((ROOT / "tests" / "fixtures" / f"{name}.json").read_text(encoding="utf-8"))
-    headers = {k: v for k, v in fixture["headers"].items() if k != "content-length"}
-    return httpx.Response(fixture["status"], json=fixture["body"], headers=headers)
 
 
 def test_message_reads_the_error_object(module):
@@ -761,7 +702,6 @@ def test_a_504_is_retried_only_once(module, requests, waits):
 
 # --- cookies -------------------------------------------------------------------
 
-SET_COOKIES = [("set-cookie", "__cf_bm=abc; Path=/; Secure"), ("set-cookie", "__cflb=def; Path=/")]
 
 
 def test_the_sync_client_never_stores_a_cookie(module, requests):
@@ -790,7 +730,7 @@ def test_the_async_client_never_stores_a_cookie(module, requests):
 
 # --- Phase 0 fixtures ----------------------------------------------------------
 
-FIXTURES = sorted((ROOT / "tests" / "fixtures").glob("*.json"))
+FIXTURES = sorted(FIXTURES_DIR.glob("*.json"))
 
 
 def exchanges(fixture):
@@ -835,7 +775,7 @@ def test_fixture_has_the_probe_format_and_no_secrets(path):
 
 def test_fixtures_keep_the_cases_later_phases_need():
     def load(name):
-        return json.loads((ROOT / "tests" / "fixtures" / f"{name}.json").read_text(encoding="utf-8"))
+        return json.loads((FIXTURES_DIR / f"{name}.json").read_text(encoding="utf-8"))
 
     [wrong_title] = load("context_good")["body"]["results"]
     assert wrong_title["metadata"]["title"] not in wrong_title["markdown"]
@@ -846,7 +786,7 @@ def test_fixtures_keep_the_cases_later_phases_need():
 
 
 def test_the_recorded_429_waits_one_second_then_retries(module, requests, waits):
-    recorded = json.loads((ROOT / "tests" / "fixtures" / "context_429_2.json").read_text(encoding="utf-8"))
+    recorded = json.loads((FIXTURES_DIR / "context_429_2.json").read_text(encoding="utf-8"))
     headers = {k: v for k, v in recorded["headers"].items() if k != "content-length"}
     replies = [httpx.Response(recorded["status"], json=recorded["body"], headers=headers),
                httpx.Response(200, json={})]
@@ -857,7 +797,7 @@ def test_the_recorded_429_waits_one_second_then_retries(module, requests, waits)
     assert outcome.status_code == 200 and attempts == 2 and waits == [1.0]
 
 
-SEARCH_FIXTURES = sorted((ROOT / "tests" / "fixtures").glob("search_*.json"))
+SEARCH_FIXTURES = sorted(FIXTURES_DIR.glob("search_*.json"))
 
 
 @pytest.mark.parametrize("path", SEARCH_FIXTURES, ids=lambda p: p.stem)

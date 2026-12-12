@@ -1,6 +1,6 @@
 name: hermes-perplexity-web
 version: "0.1.0"
-description: "Perplexity web backend: web_search through the Perplexity Search API and web_extract through the Context API, with PERPLEXITY_API_KEY. In progress: search works, extract is not implemented yet. Unofficial; not affiliated with Perplexity."
+description: "Perplexity web backend (provider plexity): web_search through the Perplexity Search API with result dates, and web_extract through the Context API, which returns whole pages as Markdown. Uses PERPLEXITY_API_KEY; coexists with the bundled perplexity backend. Unofficial; not affiliated with Perplexity."
 author: Lee Foster
 license: MIT
 homepage: https://github.com/lpf23/hermes-perplexity-web
