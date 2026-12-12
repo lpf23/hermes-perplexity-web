@@ -703,17 +703,19 @@ def test_each_recorded_context_response_goes_through_the_parser(keyed, requests,
     docs = extract(keyed, urls)
 
     assert batches(seen)[0] == urls
-    assert [d["url"] for d in docs] == urls
+    # The requested URL is always in sourceURL; a page's url is where Perplexity ended up.
+    assert [d["metadata"]["sourceURL"] for d in docs] == urls
     results = record["body"].get("results", [{}] * len(urls))
-    for doc, (field, expected), result in zip(docs, EXPECTED[name], results, strict=True):
+    for doc, (field, expected), result, url in zip(docs, EXPECTED[name], results, urls, strict=True):
         if field == "title":
             assert "error" not in doc and doc["title"] == expected
+            assert doc["url"] == result["metadata"]["source_url"]
             assert doc["content"] == doc["raw_content"] and doc["content"].endswith(result["markdown"])
             assert doc["content"].startswith(DATES[name]) if DATES.get(name) else doc["content"] == result["markdown"]
             assert set(doc["metadata"]) <= {"sourceURL", "title", *module.METADATA_KEYS}
             assert doc["metadata"]["origin"] == result["metadata"]["origin"]
         else:
-            assert expected in doc["error"] and doc["content"] == ""
+            assert expected in doc["error"] and doc["content"] == "" and doc["url"] == url
 
 
 def test_the_recorded_redirect_keeps_only_the_listed_metadata(keyed, requests):
@@ -788,3 +790,66 @@ def test_the_title_ignores_the_dates_line(keyed, requests):
     [doc] = extract(keyed, ["https://example.com/a"])
 
     assert doc["title"] == "Real heading"
+
+
+# --- redirects -----------------------------------------------------------------------
+
+
+def test_a_redirected_page_reports_where_it_ended_up(keyed, requests):
+    requests(context(lambda u: ok(u, source_url="https://www.example.org/landing")))
+
+    [doc] = extract(keyed, ["https://example.com/old"])
+
+    assert doc["url"] == "https://www.example.org/landing"
+    assert doc["metadata"]["sourceURL"] == "https://example.com/old"
+    assert doc["metadata"]["source_url"] == "https://www.example.org/landing"
+
+
+@pytest.mark.parametrize("source_url", [
+    None, "", "   ", 7, "file:///etc/passwd", "https://user:pw@example.org/", "not a url",
+    "https://example.org/" + "x" * 8200,
+])
+def test_an_unusable_final_url_keeps_the_requested_one(keyed, requests, source_url):
+    requests(context(lambda u: ok(u, source_url=source_url)))
+
+    [doc] = extract(keyed, ["https://example.com/a"])
+
+    assert "error" not in doc
+    assert doc["url"] == doc["metadata"]["sourceURL"] == "https://example.com/a"
+
+
+def test_failed_pages_keep_the_requested_url(keyed, requests):
+    requests(context(lambda u: {**bad(u, "blocked"), "metadata": {"source_url": "https://elsewhere.test/"}}))
+
+    [doc] = extract(keyed, ["https://example.com/a"])
+
+    assert doc["url"] == "https://example.com/a" and doc["error"]
+
+
+def test_hermes_refuses_a_redirect_to_a_blocked_site(keyed, requests, monkeypatch):
+    """On Hermes 1.0+, a final URL other than the requested one goes through its website policy."""
+    extract_tools = pytest.importorskip("tools.web_tools_extract")
+    if not hasattr(extract_tools, "_gate_final_urls"):
+        pytest.skip("this Hermes version does not re-check redirect targets")
+    policy = pytest.importorskip("tools.website_policy")
+    safety = pytest.importorskip("utils.url_safety")
+
+    def check(url):
+        if "blocked.test" in url:
+            return {"host": "blocked.test", "rule": "blocked.test", "source": "test", "message": "Blocked by policy"}
+        return None
+
+    async def safe(url):
+        return True
+
+    monkeypatch.setattr(policy, "check_website_access", check)
+    monkeypatch.setattr(safety, "async_is_safe_url", safe)
+    targets = {"https://example.com/a": "https://blocked.test/landing", "https://example.com/b": "https://fine.test/"}
+    requests(context(lambda u: ok(u, source_url=targets[u])))
+    urls = list(targets)
+
+    docs = extract(keyed, urls)
+    gated = asyncio.run(extract_tools._gate_final_urls(docs, set(urls)))
+
+    assert gated[0]["error"] == "Blocked by policy" and gated[0]["content"] == ""
+    assert "error" not in gated[1] and gated[1]["url"] == "https://fine.test/"

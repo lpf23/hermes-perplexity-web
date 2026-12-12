@@ -508,7 +508,20 @@ def _document(url: str, result: dict[str, Any]) -> dict[str, Any]:
             metadata[key] = value.strip()
     dates = _dates_line(page)
     content = f"{dates}\n\n{markdown}" if dates else markdown
-    return {"url": url, "title": title, "content": content, "raw_content": content, "metadata": metadata}
+    return {"url": _final_url(url, page), "title": title, "content": content, "raw_content": content,
+            "metadata": metadata}
+
+
+def _final_url(url: str, page: dict[str, Any]) -> str:
+    """Perplexity's URL after redirects when it is a usable http(s) URL, else the requested one.
+
+    A ``url`` other than the requested one makes Hermes (1.0 and later) run its website policy
+    and private-address checks on the redirect target, which it otherwise never sees. The
+    requested URL stays in ``metadata.sourceURL``, which Hermes caches the page under."""
+    source = page.get("source_url")
+    if isinstance(source, str) and source.strip() and not _url_problem(source.strip()):
+        return source.strip()
+    return url
 
 
 def _status_problem(status: dict[str, Any]) -> str:

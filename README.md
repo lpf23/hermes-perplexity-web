@@ -58,6 +58,7 @@ An unknown value falls back to the default and logs a warning. Only raise the ti
 ## Extract
 
 - Each URL comes back as a document with the page's Markdown and title. Its metadata keeps only `source_url` (after redirects), `published_date`, `origin` (`live` or `cached`), `fetched_at` and `language`.
+- **Redirects:** a page's `url` is where Perplexity ended up after redirects (its `source_url`), when that is a usable http(s) URL; the URL that was asked for stays in `metadata.sourceURL`, which Hermes caches the page under. On Hermes 1.0 and later this makes Hermes run its website policy and private-address checks on the redirect target too, so a redirect to a blocked site is refused. Hermes 0.21.6 doesn't check redirect targets.
 - **Dates:** Hermes passes only a document's URL, title and content to the model, so the content starts with a short line when there's something to say about how current the page is, for example `[Published: 2026-10-15 · Perplexity's cached copy from 2026-12-10]`. Only dates are copied into it. A live page with no published date gets no line.
 - **Titles:** a cached copy can carry another page's title, so Perplexity's title is used only when the page was fetched live or the title appears in the Markdown. Otherwise the title is the Markdown's first line, without `#`, cut to 200 characters.
 - **Batches:** URLs go in batches sized by your tier, in order. Request starts are spaced by the tier's rate (plus 0.1 s); batches may overlap.
