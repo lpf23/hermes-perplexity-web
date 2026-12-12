@@ -3,7 +3,10 @@
 - ``search``: ``POST https://api.perplexity.ai/search`` with ``{"query", "max_results",
   "search_type", "max_tokens_per_page"}``. ``PLEXITY_SEARCH_TYPE`` picks ``fast`` (the default) or
   ``web``.
-- ``extract``: not implemented yet; it sends nothing.
+- ``extract``: ``POST https://api.perplexity.ai/v1/context`` with ``{"urls", "formats",
+  "timeout_ms"}``, in batches sized by ``PLEXITY_CONTEXT_TIER`` (default 0: 10 URLs a request, one
+  request start a second). Each URL gets its own status; temporary failures are retried once in a
+  follow-up batch.
 
 ``PERPLEXITY_API_KEY`` and the settings are read through Hermes' secret scope, so each profile has
 its own. Retries and the time budget are those of hermes-deepseek-web 0.2.0 by Adolanium, which
@@ -18,7 +21,7 @@ import math
 import random
 import time
 from http.cookiejar import CookieJar, DefaultCookiePolicy
-from typing import Any, Union
+from typing import Any, Callable, Union
 from urllib.parse import urlsplit
 
 import httpx
@@ -36,6 +39,7 @@ STATUS_URL = "https://status.perplexity.com/"
 SEARCH_URL = "https://api.perplexity.ai/search"
 CONTEXT_URL = "https://api.perplexity.ai/v1/context"
 
+# HTTP timeout of one attempt. /v1/context is also sent a timeout_ms that ends before it.
 TIMEOUT = 60.0
 # Perplexity returns at most 20 web results (more only for people search).
 SEARCH_LIMIT_MAX = 20
@@ -45,7 +49,25 @@ SEARCH_TYPES = ("fast", "web")
 # Caps each result's snippet at about 1,100 characters; without it five results run to several
 # thousand. Perplexity ignores unknown fields on /search, so a misspelling here fails silently.
 SNIPPET_TOKENS = 256
+# Perplexity's limit; a longer query would only come back as a 400.
+SEARCH_QUERY_MAX = 8192
+SEARCH_LIMIT_DEFAULT = 5
 URL_MAX = 8192
+CONTEXT_TIER_ENV = "PLEXITY_CONTEXT_TIER"
+# Context API limits by Perplexity usage tier: (URLs per request, requests a second). Too many URLs
+# is a 400, not a 429, so the batch size has to be right from the start.
+CONTEXT_TIERS = {0: (10, 1), 1: (15, 3), 2: (15, 3), 3: (15, 3), 4: (25, 5), 5: (25, 5)}
+# Added to the gap between request starts, so network jitter can't put two in one rate window.
+PACE_MARGIN = 0.1
+# The timeout_ms sent to /v1/context ends this long before the attempt's HTTP timeout, so Perplexity
+# answers (marking slow pages crawl_timeout) before httpx gives up on the whole batch.
+TIMEOUT_MARGIN = 3.0
+TIMEOUT_MS_RANGE = (1_000, 120_000)
+# Per-URL statuses worth one more try, in a follow-up batch of just those URLs.
+TRANSIENT_STATUSES = frozenset({"crawl_timeout", "transient_error", "internal_error"})
+# The page metadata copied into a document; Perplexity sends dozens of page meta tags besides.
+METADATA_KEYS = ("source_url", "published_date", "origin", "fetched_at", "language")
+TITLE_MAX = 200
 # Retry 408, 429 and 5xx after waiting (504 only once); other 4xx need a changed request.
 MAX_RETRIES = 2
 RETRY_DELAYS = (1.0, 3.0)
@@ -69,7 +91,23 @@ _BASE_HEADERS = {
 
 MISSING_KEY = f"Perplexity search and extract require {KEY_ENV}. Get a key at {KEY_URL} and set it with `hermes tools`."
 
-NOT_IMPLEMENTED = "Page extraction is not implemented in the plexity backend yet. Choose another extract backend."
+NO_CONTENT = "Perplexity returned no content for this page."
+NO_RESULT = "Perplexity returned no result for this URL."
+
+# What each per-URL ``status.type`` means for the agent. ``crawl_failed`` with the site's own HTTP
+# status is reported as ``HTTP <code> from origin``, the form Hermes reads as the page's answer.
+_STATUS_ERRORS = {
+    "invalid_url": "Perplexity says this is not a valid http(s) URL.",
+    "blocked": "This site blocks Perplexity's page fetcher. Try another extract backend.",
+    "bot_challenge": "This site answered Perplexity's page fetcher with a bot check. Try another extract backend.",
+    "no_text": "The page has no readable text.",
+    "no_content": "The page has no readable text.",
+    "crawl_failed": "Perplexity could not fetch the page.",
+    "persistent_error": "Perplexity could not fetch the page.",
+    "crawl_timeout": "The page took too long to load. Try again later.",
+    "transient_error": "Perplexity could not fetch the page just now. Try again later.",
+    "internal_error": "Perplexity could not fetch the page just now. Try again later.",
+}
 
 # What one attempt produced: Perplexity's response, or the transport error that stopped it.
 Outcome = Union[httpx.Response, httpx.HTTPError]
@@ -92,6 +130,29 @@ def _search_type() -> str:
                        ", ".join(SEARCH_TYPES), SEARCH_TYPES[0])
         return SEARCH_TYPES[0]
     return value
+
+
+def _context_tier() -> int:
+    value = (get_secret(CONTEXT_TIER_ENV, "") or "").strip()
+    if not value:
+        return 0
+    try:
+        tier = int(value)
+    except ValueError:
+        tier = -1
+    if tier not in CONTEXT_TIERS:
+        logger.warning("%s=%r is not a tier from 0 to 5; using 0", CONTEXT_TIER_ENV, value)
+        return 0
+    return tier
+
+
+def _limit(value: Any) -> int:
+    """The result count to ask for: 1-20, with 0, ``None`` or anything that isn't a number meaning 5."""
+    try:
+        count = int(value)
+    except (TypeError, ValueError, OverflowError):
+        count = 0
+    return max(1, min(count or SEARCH_LIMIT_DEFAULT, SEARCH_LIMIT_MAX))
 
 
 def _headers(api_key: str) -> dict[str, str]:
@@ -280,23 +341,59 @@ def _send(client: httpx.Client, url: str, body: dict[str, Any], headers: dict[st
         attempt += 1
 
 
-async def _asend(client: httpx.AsyncClient, url: str, body: dict[str, Any], headers: dict[str, str],
-                 deadline: float, kind: str, semaphore: asyncio.Semaphore) -> tuple[Outcome, int]:
-    """:func:`_send` for the event loop. Each attempt holds a ``semaphore`` slot only while its
-    request is in flight, so other URLs keep going during the wait. Raises :class:`PlexityError`
-    when the URL's turn comes after the user stopped the agent or too late in the time budget."""
+class _Pacer:
+    """An async context manager that starts requests at least ``interval`` seconds apart.
+
+    Perplexity limits Context API requests a second, by usage tier; requests may overlap."""
+
+    def __init__(self, interval: float) -> None:
+        self._interval = interval
+        self._next: float | None = None
+        self._lock = asyncio.Lock()
+
+    async def __aenter__(self) -> None:
+        async with self._lock:
+            if self._next is not None:
+                wait = self._next - time.monotonic()
+                if wait > 0:
+                    await _apause(wait)
+            self._next = time.monotonic() + self._interval
+
+    async def __aexit__(self, *exc_info: Any) -> None:
+        return None
+
+
+def _pace_interval(rate: int) -> float:
+    return 1.0 / rate + PACE_MARGIN
+
+
+Body = Union[dict[str, Any], Callable[[float], dict[str, Any]]]
+
+
+async def _asend(client: httpx.AsyncClient, url: str, body: Body, headers: dict[str, str],
+                 deadline: float, kind: str, slot: Any) -> tuple[Outcome, int]:
+    """:func:`_send` for the event loop. ``slot`` is an async context manager entered before each
+    attempt and held only while it is in flight (a semaphore, or a :class:`_Pacer`), so other
+    requests go ahead during a retry wait. ``body`` may be a function of the attempt's HTTP timeout.
+
+    Raises :class:`PlexityError` when the first attempt's turn comes after the user stopped the
+    agent or too late in the time budget; a retry in that position is dropped instead."""
     attempt = 0
+    outcome: Outcome | None = None
     while True:
-        async with semaphore:
-            if attempt == 0:
-                if _interrupted():
+        async with slot:
+            stopped = _interrupted()
+            if stopped or deadline - time.monotonic() < MIN_ATTEMPT_TIME:
+                if outcome is not None:
+                    return outcome, attempt
+                if stopped:
                     raise PlexityError("Not fetched: the agent was stopped.")
-                if deadline - time.monotonic() < MIN_ATTEMPT_TIME:
-                    raise PlexityError("Not fetched: this extract call ran out of time. "
-                                        "Extract this URL again on its own.")
+                raise PlexityError("Not fetched: this extract call ran out of time. "
+                                   "Extract this URL again on its own.")
+            timeout = _attempt_timeout(deadline)
+            payload = body(timeout) if callable(body) else body
             try:
-                outcome: Outcome = await client.post(url, json=body, headers=headers,
-                                                     timeout=_attempt_timeout(deadline))
+                outcome = await client.post(url, json=payload, headers=headers, timeout=timeout)
             except httpx.HTTPError as exc:
                 outcome = exc
         wait = _retry_wait(outcome, attempt, deadline)
@@ -349,6 +446,81 @@ def _url_problem(url: str) -> str:
 
 def _failed(url: str, error: str) -> dict[str, Any]:
     return {"url": url, "title": "", "content": "", "raw_content": "", "error": error, "metadata": {"sourceURL": url}}
+
+
+def _context_body(urls: list[str], timeout: float) -> dict[str, Any]:
+    """The /v1/context request. ``timeout_ms`` ends ``TIMEOUT_MARGIN`` before the attempt's HTTP
+    ``timeout``, which itself never runs past the call budget. Unknown fields are a 400 there."""
+    low, high = TIMEOUT_MS_RANGE
+    timeout_ms = max(low, min(high, int((timeout - TIMEOUT_MARGIN) * 1000)))
+    return {"urls": urls, "formats": ["markdown"], "timeout_ms": timeout_ms}
+
+
+def _title(metadata: dict[str, Any], markdown: str) -> str:
+    """Perplexity's title when the page was fetched live or the title is in the Markdown; otherwise
+    the Markdown's first line. A cached copy can carry another page's title."""
+    title = metadata.get("title")
+    if isinstance(title, str) and title.strip():
+        title = title.strip()
+        if metadata.get("origin") == "live" or title.casefold() in markdown.casefold():
+            return title
+    for line in markdown.splitlines():
+        line = line.strip().lstrip("#").strip()
+        if line:
+            return line[:TITLE_MAX]
+    return ""
+
+
+def _document(url: str, result: dict[str, Any]) -> dict[str, Any]:
+    markdown = result.get("markdown")
+    if not isinstance(markdown, str) or not markdown.strip():
+        return _failed(url, NO_CONTENT)
+    page = result.get("metadata")
+    page = page if isinstance(page, dict) else {}
+    title = _title(page, markdown)
+    metadata: dict[str, Any] = {"sourceURL": url, "title": title}
+    for key in METADATA_KEYS:
+        value = page.get(key)
+        if isinstance(value, str) and value.strip():
+            metadata[key] = value.strip()
+    return {"url": url, "title": title, "content": markdown, "raw_content": markdown, "metadata": metadata}
+
+
+def _status_problem(status: dict[str, Any]) -> str:
+    """The error for a per-URL status other than ``ok``."""
+    kind = str(status.get("type") or "")
+    message = str(status.get("message") or "").strip()[:_MESSAGE_MAX]
+    code = status.get("status_code")
+    if kind == "crawl_failed" and isinstance(code, int) and not isinstance(code, bool) and 400 <= code <= 599:
+        return f"HTTP {code} from origin: {message or _STATUS_ERRORS[kind]}"
+    if kind in _STATUS_ERRORS:
+        return _STATUS_ERRORS[kind]
+    return " ".join(part for part in (f"Perplexity could not fetch the page ({kind[:40] or 'no status'}).",
+                                      message) if part)
+
+
+def _result(url: str, result: Any, retried: bool) -> tuple[dict[str, Any], bool]:
+    """The document for ``url`` from the result at its position, and whether to retry it. A result
+    for another URL counts as missing, so no page is filed under the wrong URL."""
+    if not isinstance(result, dict) or result.get("url") != url:
+        return _failed(url, NO_RESULT), False
+    status = result.get("status")
+    status = status if isinstance(status, dict) else {}
+    if status.get("type") == "ok":
+        return _document(url, result), False
+    transient = status.get("type") in TRANSIENT_STATUSES
+    error = _status_problem(status)
+    if transient and retried:
+        error += " Tried twice."
+    return _failed(url, error), transient and not retried
+
+
+def _log_cost(body: dict[str, Any], sent: int) -> None:
+    """Log what the batch cost (failed URLs are free). Never shown to the model."""
+    usage = body.get("usage") if isinstance(body.get("usage"), dict) else {}
+    cost = usage.get("cost") if isinstance(usage.get("cost"), dict) else {}
+    logger.info("Perplexity extract: %s of %d URL(s) fetched, cost %s %s", usage.get("fetched_urls", "?"),
+                sent, cost.get("total_cost", "?"), cost.get("currency", "USD"))
 
 
 def _hit(row: dict[str, Any], position: int) -> dict[str, Any]:
@@ -407,7 +579,10 @@ class PlexityWebSearchProvider(WebSearchProvider):
         query = (query or "").strip()
         if not query:
             return {"success": False, "error": "The search query is empty."}
-        limit = max(1, min(int(limit or 5), SEARCH_LIMIT_MAX))
+        if len(query) > SEARCH_QUERY_MAX:
+            return {"success": False, "error": f"The search query is {len(query)} characters long; "
+                                               f"Perplexity accepts at most {SEARCH_QUERY_MAX}. Shorten it."}
+        limit = _limit(limit)
         payload = {"query": query, "max_results": limit, "search_type": _search_type(),
                    "max_tokens_per_page": SNIPPET_TOKENS}
         logger.info("Perplexity search (%s, limit=%d)", payload["search_type"], limit)
@@ -426,4 +601,63 @@ class PlexityWebSearchProvider(WebSearchProvider):
         return {"success": True, "data": {"web": [_hit(row, i + 1) for i, row in enumerate(rows[:limit])]}}
 
     async def extract(self, urls: list[str], **kwargs: Any) -> list[dict[str, Any]]:
-        return [_failed(url, NOT_IMPLEMENTED) for url in urls]
+        """Full pages as Markdown, one document per URL in request order. ``format`` is ignored:
+        the Context API is always asked for Markdown."""
+        urls = list(urls)
+        api_key = _api_key()
+        if not api_key:
+            return [_failed(url, MISSING_KEY) for url in urls]
+        docs: list[dict[str, Any] | None] = [None] * len(urls)
+        pending = []
+        for position, url in enumerate(urls):
+            problem = _url_problem(url) if isinstance(url, str) else "Only http:// and https:// URLs can be extracted."
+            if problem:
+                docs[position] = _failed(url, problem)
+            else:
+                pending.append(position)
+        tier = _context_tier()
+        size, rate = CONTEXT_TIERS[tier]
+        logger.info("Perplexity extract: %d URL(s), tier %d", len(pending), tier)
+        pacer = _Pacer(_pace_interval(rate))
+        headers = _headers(api_key)
+        # One budget for the whole call: Hermes' timeout covers every batch and retry together.
+        deadline = time.monotonic() + CALL_BUDGET
+
+        def batches(positions: list[int]) -> list[list[int]]:
+            return [positions[i:i + size] for i in range(0, len(positions), size)]
+
+        async def run(client: httpx.AsyncClient, positions: list[int], retried: bool) -> list[int]:
+            """Send one batch and file its documents; return the positions worth retrying."""
+            batch = [urls[i] for i in positions]
+            try:
+                outcome, attempts = await _asend(client, CONTEXT_URL, lambda t: _context_body(batch, t),
+                                                 headers, deadline, "extract", pacer)
+                body = _payload(outcome, "extract", attempts)
+                results = body.get("results")
+                if not isinstance(results, list):
+                    raise PlexityError("Perplexity returned an invalid extract response.")
+            except PlexityError as exc:
+                for i in positions:
+                    docs[i] = _failed(urls[i], str(exc))
+                return []
+            except httpx.HTTPError as exc:
+                for i in positions:
+                    docs[i] = _failed(urls[i], str(_transport_error(exc)))
+                return []
+            _log_cost(body, len(batch))
+            again = []
+            for k, i in enumerate(positions):
+                docs[i], retry = _result(urls[i], results[k] if k < len(results) else None, retried)
+                if retry:
+                    again.append(i)
+            return again
+
+        async with httpx.AsyncClient(**_client_options()) as client:
+            rounds = await asyncio.gather(*(run(client, chunk, False) for chunk in batches(pending)))
+            again = sorted(i for found in rounds for i in found)
+            # One follow-up for temporary failures, when the stop and the budget allow it; otherwise
+            # those URLs keep their first error.
+            if again and not _interrupted() and deadline - time.monotonic() >= MIN_ATTEMPT_TIME:
+                logger.info("Perplexity extract: retrying %d URL(s) with temporary failures", len(again))
+                await asyncio.gather(*(run(client, chunk, True) for chunk in batches(again)))
+        return [doc if doc is not None else _failed(url, NO_RESULT) for doc, url in zip(docs, urls, strict=True)]
