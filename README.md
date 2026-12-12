@@ -1,15 +1,21 @@
 # Hermes Perplexity Web
 
-A web backend for [Hermes Agent](https://github.com/NousResearch/hermes-agent) that will send `web_search` to Perplexity's Search API and `web_extract` to its Context API, as a provider named `plexity`.
+A web backend for [Hermes Agent](https://github.com/NousResearch/hermes-agent) that sends `web_search` to Perplexity's Search API, as a provider named `plexity`. `web_extract` through its Context API is next.
 
-**Status: 0.1.0, in progress. Search and extract are not implemented yet** and send nothing. Don't set it as a backend.
+**Status: 0.1.0, in progress. Search works; extract is not implemented yet** and sends nothing. Don't set it as the extract backend: name another one in `web.extract_backend`, so Hermes doesn't pick this one by itself.
 
-Hermes already bundles a backend named `perplexity`. This plugin uses its own name, so both can be installed. They share `PERPLEXITY_API_KEY`, so a profile using this plugin must set the backends explicitly once it works:
+## Search
+
+- Each result has a title, URL and snippet (up to about 1,100 characters), plus `date` and `last_updated` when Perplexity gives them.
+- At most 20 results. The query is sent as written; operators such as `site:` are not translated into Perplexity's filters.
+- `PLEXITY_SEARCH_TYPE` in the profile's `.env` picks `fast` (default, $1 per 1,000 searches) or `web` ($5 per 1,000).
+- Queries go to Perplexity, a US company.
+
+Hermes already bundles a backend named `perplexity`. This plugin uses its own name, so both can be installed. They share `PERPLEXITY_API_KEY`, so a profile using this plugin must set the backends explicitly:
 
 ```yaml
 web:
   search_backend: plexity
-  extract_backend: plexity
 ```
 
 ## Tests

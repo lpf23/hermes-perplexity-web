@@ -1,9 +1,8 @@
 """Plexity provider contracts, exercised through Hermes' real plugin discovery.
 
-Phases 1 and 2: registration, selection, the retry machinery ported from
-hermes-deepseek-web 0.2.0, Perplexity's errors, the no-cookie rule, and the shape
-of the Phase 0 fixtures. search() and extract() are not built yet, and must send
-nothing.
+Registration, selection, search, the retry machinery ported from
+hermes-deepseek-web 0.2.0, Perplexity's errors, the no-cookie rule, and the Phase 0
+fixtures. extract() is not built yet, and must send nothing.
 """
 
 import asyncio
@@ -37,6 +36,7 @@ def install(tmp_path, monkeypatch, web=None):
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setenv("HERMES_BUNDLED_PLUGINS", str(tmp_path / "empty-bundled"))
     monkeypatch.delenv("PERPLEXITY_API_KEY", raising=False)
+    monkeypatch.delenv("PLEXITY_SEARCH_TYPE", raising=False)
     from hermes_cli.plugins import _ensure_plugins_discovered
     from agent.web_search_registry import get_provider
 
@@ -55,6 +55,17 @@ def provider(tmp_path, monkeypatch):
 def module(provider):
     """The plugin's provider module, as Hermes loaded it."""
     return sys.modules[type(provider).__module__]
+
+
+@pytest.fixture(autouse=True)
+def instant_retries(request, monkeypatch):
+    """Retries wait 0 seconds, unless a test sets its own delays.
+
+    Only tests that use the ``provider`` fixture (directly or through another) get this."""
+    if "provider" in request.fixturenames:
+        mod = request.getfixturevalue("module")
+        monkeypatch.setattr(mod, "RETRY_DELAYS", (0.0, 0.0))
+        monkeypatch.setattr(mod, "RETRY_AFTER_MAX", 0.0)
 
 
 @pytest.fixture
@@ -177,17 +188,280 @@ def test_headers_identify_only_this_plugin(module):
     assert not {"x-pplx-integration", "referer", "http-referer"} & {name.lower() for name in headers}
 
 
-# --- search and extract are not built yet --------------------------------------
+# --- search --------------------------------------------------------------------
 
 
-def test_search_is_not_built_yet_and_sends_nothing(keyed, requests):
+def results(*rows):
+    return lambda r: httpx.Response(200, json={"id": "x", "results": list(rows)})
+
+
+def row(**fields):
+    return {"title": "T", "url": "https://r.test/", "snippet": "S", **fields}
+
+
+def sent(request):
+    return json.loads(request.content)
+
+
+def test_search_posts_exactly_the_documented_fields(keyed, requests):
+    seen = requests(results())
+
+    assert keyed.search("  hermes agent  ", limit=3) == {"success": True, "data": {"web": []}}
+
+    [request] = seen
+    assert request.method == "POST"
+    assert str(request.url) == "https://api.perplexity.ai/search"
+    # Perplexity ignores unknown fields silently, so a misspelled one would pass unnoticed.
+    assert sent(request) == {"query": "hermes agent", "max_results": 3, "search_type": "fast",
+                             "max_tokens_per_page": 256}
+    assert request.headers["authorization"] == f"Bearer {KEY}"
+    assert request.headers["user-agent"].startswith("hermes-perplexity-web/")
+
+
+def test_search_maps_results_and_honours_limit(keyed, requests):
+    rows = [row(title=f"T{i}", url=f"https://r{i}.test/", snippet=f"S{i}") for i in range(5)]
+    rows.insert(1, {"title": "no url"})
+    rows.insert(2, "not a row")
+    rows.insert(3, row(url=7))
+    requests(results(*rows))
+
+    assert keyed.search("q", limit=3) == {"success": True, "data": {"web": [
+        {"title": "T0", "url": "https://r0.test/", "description": "S0", "position": 1},
+        {"title": "T1", "url": "https://r1.test/", "description": "S1", "position": 2},
+        {"title": "T2", "url": "https://r2.test/", "description": "S2", "position": 3},
+    ]}}
+
+
+def test_search_passes_dates_through_only_when_they_are_non_empty_strings(keyed, requests):
+    requests(results(
+        row(date="2026-11-25", last_updated="2026-12-09"),
+        row(date=None, last_updated="  "),
+        row(date=20261125, last_updated="2026-12-01"),
+    ))
+
+    first, second, third = keyed.search("q")["data"]["web"]
+
+    assert (first["date"], first["last_updated"]) == ("2026-11-25", "2026-12-09")
+    assert "date" not in second and "last_updated" not in second
+    assert "date" not in third and third["last_updated"] == "2026-12-01"
+
+
+def test_search_copes_with_a_missing_title_and_snippet(keyed, requests):
+    requests(results({"url": "https://r.test/", "title": None}))
+
+    [hit] = keyed.search("q")["data"]["web"]
+
+    assert hit["title"] == "" and hit["description"] == ""
+
+
+@pytest.mark.parametrize("limit,max_results", [(500, 20), (20, 20), (0, 5), (None, 5), (-3, 1), (1, 1)])
+def test_search_clamps_the_limit(keyed, requests, limit, max_results):
+    seen = requests(results())
+
+    keyed.search("q", limit=limit)
+
+    assert sent(seen[0])["max_results"] == max_results
+
+
+@pytest.mark.parametrize("setting,search_type", [
+    (None, "fast"), ("", "fast"), ("fast", "fast"), ("web", "web"), (" WEB ", "web"),
+])
+def test_the_search_type_setting(keyed, requests, monkeypatch, caplog, setting, search_type):
+    if setting is not None:
+        monkeypatch.setenv("PLEXITY_SEARCH_TYPE", setting)
+    seen = requests(results())
+
+    keyed.search("q")
+
+    assert sent(seen[0])["search_type"] == search_type
+    assert "PLEXITY_SEARCH_TYPE" not in caplog.text
+
+
+@pytest.mark.parametrize("setting", ["pro", "people"])
+def test_an_unknown_search_type_falls_back_to_fast_with_a_warning(keyed, requests, monkeypatch, caplog, setting):
+    monkeypatch.setenv("PLEXITY_SEARCH_TYPE", setting)
+    seen = requests(results())
+
+    keyed.search("q")
+
+    assert sent(seen[0])["search_type"] == "fast"
+    [warning] = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert "PLEXITY_SEARCH_TYPE" in warning.getMessage() and setting in warning.getMessage()
+
+
+@pytest.fixture
+def profile_scope():
+    """Run as a multiplexing gateway does: the turn's profile supplies its own ``.env`` values."""
+    from agent.secret_scope import reset_secret_scope, set_multiplex_active, set_secret_scope
+
+    tokens = []
+
+    def use(values):
+        set_multiplex_active(True)
+        tokens.append(set_secret_scope(values))
+
+    yield use
+    for token in reversed(tokens):
+        reset_secret_scope(token)
+    set_multiplex_active(False)
+
+
+def test_a_profile_without_the_key_sends_nothing(provider, requests, monkeypatch, profile_scope):
+    monkeypatch.setenv("PERPLEXITY_API_KEY", "pplx-another-profiles-key")
+    seen = requests(lambda r: pytest.fail("no request expected"))
+    profile_scope({})
+
+    assert "PERPLEXITY_API_KEY" in provider.search("q")["error"]
+    assert seen == []
+
+
+def test_the_search_type_is_read_per_profile(provider, requests, monkeypatch, profile_scope):
+    monkeypatch.setenv("PLEXITY_SEARCH_TYPE", "fast")
+    seen = requests(results())
+    profile_scope({"PERPLEXITY_API_KEY": KEY, "PLEXITY_SEARCH_TYPE": "web"})
+
+    provider.search("q")
+
+    assert sent(seen[0])["search_type"] == "web"
+
+
+def test_search_without_a_key_fails_without_a_request(provider, requests):
     seen = requests(lambda r: pytest.fail("no request expected"))
 
-    result = keyed.search("hermes agent")
+    result = provider.search("hermes agent")
 
-    assert result["success"] is False and "not implemented" in result["error"]
-    assert KEY not in result["error"]
+    assert result["success"] is False
+    assert "PERPLEXITY_API_KEY" in result["error"]
     assert seen == []
+
+
+@pytest.mark.parametrize("query", ["", "   ", None])
+def test_search_refuses_an_empty_query_without_a_request(keyed, requests, query):
+    seen = requests(lambda r: pytest.fail("no request expected"))
+
+    assert keyed.search(query) == {"success": False, "error": "The search query is empty."}
+    assert seen == []
+
+
+@pytest.mark.parametrize("query", [
+    "x" * 300, "site:kernel.org release notes", "after:2026-01-01 -site:a.com lang:de news",
+])
+def test_search_sends_the_query_as_written(keyed, requests, query):
+    seen = requests(results())
+
+    keyed.search(query)
+
+    assert sent(seen[0])["query"] == query
+    assert not {"search_domain_filter", "search_after_date_filter"} & set(sent(seen[0]))
+
+
+def failure(status, type_="x", message="upstream says no"):
+    return lambda r: httpx.Response(status, json={"error": {"message": message, "type": type_, "code": status}})
+
+
+@pytest.mark.parametrize("status,type_,hint", [
+    (401, "invalid_api_key", "PERPLEXITY_API_KEY"),
+    (401, "insufficient_quota", "top up"),
+    (429, "request_rate_limit_exceeded", "Rate limit"),
+    (503, "x", "Try again later"),
+])
+def test_search_errors_explain_what_to_do_but_never_leak_the_key(keyed, requests, status, type_, hint):
+    requests(failure(status, type_))
+
+    result = keyed.search("q")
+
+    assert result["success"] is False
+    assert f"HTTP {status}" in result["error"] and hint in result["error"]
+    assert "upstream says no" in result["error"]
+    assert KEY not in result["error"]
+
+
+def test_search_passes_a_422_detail_through(keyed, requests):
+    requests(lambda r: httpx.Response(422, json={"detail": [{"msg": "Field required"}]}))
+
+    assert keyed.search("q")["error"] == "Perplexity returned HTTP 422. Field required"
+
+
+@pytest.mark.parametrize("body", [{"results": {"not": "a list"}}, {}])
+def test_search_rejects_a_malformed_envelope(keyed, requests, body):
+    requests(lambda r: httpx.Response(200, json=body))
+
+    assert keyed.search("q") == {"success": False, "error": "Perplexity returned an invalid search response."}
+
+
+def test_search_retries_a_rate_limit_then_succeeds(keyed, requests):
+    replies = [error(429), httpx.Response(200, json={"results": [row()]})]
+    seen = requests(lambda r: replies.pop(0))
+
+    assert keyed.search("q")["success"] is True
+    assert len(seen) == 2
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 422])
+def test_search_does_not_retry_errors_that_need_a_changed_request(keyed, requests, status):
+    seen = requests(failure(status))
+
+    assert keyed.search("q")["success"] is False
+    assert len(seen) == 1
+
+
+def test_a_final_search_error_says_retries_were_made(keyed, requests, module):
+    seen = requests(failure(429))
+
+    message = keyed.search("q")["error"]
+
+    assert len(seen) == module.MAX_RETRIES + 1
+    assert "Tried 3 times." in message and "searching again" in message
+
+
+def test_search_waits_until_the_rate_limit_resets(keyed, requests, module, waits, monkeypatch):
+    monkeypatch.setattr(module.time, "time", lambda: 1_796_964_910.0)
+    replies = [error(429, **{"x-ratelimit-reset": "1796964912"}), httpx.Response(200, json={"results": []})]
+    requests(lambda r: replies.pop(0))
+
+    assert keyed.search("q")["success"] is True
+    assert waits == [2.0]
+
+
+@pytest.mark.parametrize("exc,message", [
+    (httpx.ConnectError, "Could not reach Perplexity after 3 attempts. Check your network connection."),
+    (httpx.ReadTimeout, "Perplexity request timed out. Try again later."),
+])
+def test_search_transport_failures_become_readable_errors(keyed, requests, exc, message):
+    def handler(request):
+        raise exc("boom", request=request)
+
+    requests(handler)
+
+    assert keyed.search("q") == {"success": False, "error": message}
+
+
+def test_a_stopped_agent_gets_no_search_retries(keyed, requests, module, monkeypatch):
+    monkeypatch.setattr(module, "_interrupted", lambda: True)
+    seen = requests(failure(503))
+
+    assert keyed.search("q")["success"] is False
+    assert len(seen) == 1
+
+
+def test_a_search_fits_the_call_budget(keyed, requests, module, monkeypatch):
+    monkeypatch.setattr(module, "CALL_BUDGET", 6.0)
+    seen = requests(results())
+
+    keyed.search("q")
+
+    assert seen[0].extensions["timeout"]["read"] <= 6.0
+
+
+def test_a_retried_search_sends_no_cookie_back(keyed, requests):
+    replies = [httpx.Response(429, headers=SET_COOKIES), httpx.Response(200, json={"results": []})]
+    seen = requests(lambda r: replies.pop(0))
+
+    assert keyed.search("q")["success"] is True
+    assert len(seen) == 2 and "cookie" not in seen[1].headers
+
+
+# --- extract is not built yet --------------------------------------------------
 
 
 def test_extract_is_not_built_yet_and_sends_nothing(keyed, requests):
@@ -581,3 +855,24 @@ def test_the_recorded_429_waits_one_second_then_retries(module, requests, waits)
     outcome, attempts = send(module)
 
     assert outcome.status_code == 200 and attempts == 2 and waits == [1.0]
+
+
+SEARCH_FIXTURES = sorted((ROOT / "tests" / "fixtures").glob("search_*.json"))
+
+
+@pytest.mark.parametrize("path", SEARCH_FIXTURES, ids=lambda p: p.stem)
+def test_each_recorded_search_goes_through_the_parser(keyed, requests, path):
+    body = json.loads(path.read_text(encoding="utf-8"))["body"]
+    requests(lambda r: recorded(path.stem))
+
+    result = keyed.search("q", limit=20)
+
+    if "error" in body:
+        assert result["success"] is False and "Perplexity returned HTTP" in result["error"]
+        return
+    web = result["data"]["web"]
+    assert [hit["url"] for hit in web] == [r["url"] for r in body["results"]]
+    assert [hit["description"] for hit in web] == [r["snippet"] for r in body["results"]]
+    assert [hit.get("date") for hit in web] == [r.get("date") for r in body["results"]]
+    assert [hit.get("last_updated") for hit in web] == [r.get("last_updated") for r in body["results"]]
+    assert [hit["position"] for hit in web] == list(range(1, len(web) + 1))

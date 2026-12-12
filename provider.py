@@ -1,11 +1,13 @@
 """Perplexity Search & Context as a Hermes web backend, provider name ``plexity``.
 
-Derived from hermes-deepseek-web 0.2.0 by Adolanium. The provider registers and reports
-availability from ``PERPLEXITY_API_KEY``, read through Hermes' secret scope. ``search`` and
-``extract`` are not implemented yet and send nothing.
+- ``search``: ``POST https://api.perplexity.ai/search`` with ``{"query", "max_results",
+  "search_type", "max_tokens_per_page"}``. ``PLEXITY_SEARCH_TYPE`` picks ``fast`` (the default) or
+  ``web``.
+- ``extract``: not implemented yet; it sends nothing.
 
-What they will use is in place: 0.2.0's retry and time-budget helpers, Perplexity's error bodies
-and hints, and HTTP clients that never store a cookie.
+``PERPLEXITY_API_KEY`` and the settings are read through Hermes' secret scope, so each profile has
+its own. Retries and the time budget are those of hermes-deepseek-web 0.2.0 by Adolanium, which
+this plugin is derived from. The HTTP clients never store a cookie.
 """
 
 from __future__ import annotations
@@ -37,6 +39,12 @@ CONTEXT_URL = "https://api.perplexity.ai/v1/context"
 TIMEOUT = 60.0
 # Perplexity returns at most 20 web results (more only for people search).
 SEARCH_LIMIT_MAX = 20
+SEARCH_TYPE_ENV = "PLEXITY_SEARCH_TYPE"
+# "fast" costs $1 per 1,000 searches and "web" $5; both answer in the same format.
+SEARCH_TYPES = ("fast", "web")
+# Caps each result's snippet at about 1,100 characters; without it five results run to several
+# thousand. Perplexity ignores unknown fields on /search, so a misspelling here fails silently.
+SNIPPET_TOKENS = 256
 URL_MAX = 8192
 # Retry 408, 429 and 5xx after waiting (504 only once); other 4xx need a changed request.
 MAX_RETRIES = 2
@@ -61,7 +69,7 @@ _BASE_HEADERS = {
 
 MISSING_KEY = f"Perplexity search and extract require {KEY_ENV}. Get a key at {KEY_URL} and set it with `hermes tools`."
 
-NOT_IMPLEMENTED = "The plexity web backend is not implemented yet. Choose another web backend."
+NOT_IMPLEMENTED = "Page extraction is not implemented in the plexity backend yet. Choose another extract backend."
 
 # What one attempt produced: Perplexity's response, or the transport error that stopped it.
 Outcome = Union[httpx.Response, httpx.HTTPError]
@@ -73,6 +81,17 @@ class PlexityError(Exception):
 
 def _api_key() -> str:
     return (get_secret(KEY_ENV, "") or "").strip()
+
+
+def _search_type() -> str:
+    value = (get_secret(SEARCH_TYPE_ENV, "") or "").strip().lower()
+    if not value:
+        return SEARCH_TYPES[0]
+    if value not in SEARCH_TYPES:
+        logger.warning("%s=%r is not one of %s; using %s", SEARCH_TYPE_ENV, value,
+                       ", ".join(SEARCH_TYPES), SEARCH_TYPES[0])
+        return SEARCH_TYPES[0]
+    return value
 
 
 def _headers(api_key: str) -> dict[str, str]:
@@ -332,6 +351,22 @@ def _failed(url: str, error: str) -> dict[str, Any]:
     return {"url": url, "title": "", "content": "", "raw_content": "", "error": error, "metadata": {"sourceURL": url}}
 
 
+def _hit(row: dict[str, Any], position: int) -> dict[str, Any]:
+    hit = {
+        "title": row.get("title") or "",
+        "url": row["url"],
+        "description": row.get("snippet") or "",
+        "position": position,
+    }
+    # Hermes hands the result JSON to the model as-is, so extra keys reach it and let it judge how
+    # current a result is. ``date`` (published) is often missing; neither is sent when unknown.
+    for key in ("date", "last_updated"):
+        value = row.get(key)
+        if isinstance(value, str) and value.strip():
+            hit[key] = value.strip()
+    return hit
+
+
 class PlexityWebSearchProvider(WebSearchProvider):
     """Perplexity Search + Context."""
 
@@ -366,7 +401,29 @@ class PlexityWebSearchProvider(WebSearchProvider):
         }
 
     def search(self, query: str, limit: int = 5) -> dict[str, Any]:
-        return {"success": False, "error": NOT_IMPLEMENTED}
+        api_key = _api_key()
+        if not api_key:
+            return {"success": False, "error": MISSING_KEY}
+        query = (query or "").strip()
+        if not query:
+            return {"success": False, "error": "The search query is empty."}
+        limit = max(1, min(int(limit or 5), SEARCH_LIMIT_MAX))
+        payload = {"query": query, "max_results": limit, "search_type": _search_type(),
+                   "max_tokens_per_page": SNIPPET_TOKENS}
+        logger.info("Perplexity search (%s, limit=%d)", payload["search_type"], limit)
+        deadline = time.monotonic() + CALL_BUDGET
+        try:
+            with httpx.Client(**_client_options()) as client:
+                outcome, attempts = _send(client, SEARCH_URL, payload, _headers(api_key), deadline, "search")
+            rows = _payload(outcome, "search", attempts).get("results")
+        except PlexityError as exc:
+            return {"success": False, "error": str(exc)}
+        except httpx.HTTPError as exc:
+            return {"success": False, "error": str(_transport_error(exc))}
+        if not isinstance(rows, list):
+            return {"success": False, "error": "Perplexity returned an invalid search response."}
+        rows = [row for row in rows if isinstance(row, dict) and isinstance(row.get("url"), str) and row["url"]]
+        return {"success": True, "data": {"web": [_hit(row, i + 1) for i, row in enumerate(rows[:limit])]}}
 
     async def extract(self, urls: list[str], **kwargs: Any) -> list[dict[str, Any]]:
         return [_failed(url, NOT_IMPLEMENTED) for url in urls]
