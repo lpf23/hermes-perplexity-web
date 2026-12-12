@@ -57,7 +57,8 @@ An unknown value falls back to the default and logs a warning. Only raise the ti
 
 ## Extract
 
-- Each URL comes back as a document with the page's Markdown and title. Its metadata keeps only `source_url` (after redirects), `published_date`, `origin` (`live` or `cached`), `fetched_at` and `language`. Hermes passes only the URL, title and content on to the model.
+- Each URL comes back as a document with the page's Markdown and title. Its metadata keeps only `source_url` (after redirects), `published_date`, `origin` (`live` or `cached`), `fetched_at` and `language`.
+- **Dates:** Hermes passes only a document's URL, title and content to the model, so the content starts with a short line when there's something to say about how current the page is, for example `[Published: 2026-10-15 · Perplexity's cached copy from 2026-12-10]`. Only dates are copied into it. A live page with no published date gets no line.
 - **Titles:** a cached copy can carry another page's title, so Perplexity's title is used only when the page was fetched live or the title appears in the Markdown. Otherwise the title is the Markdown's first line, without `#`, cut to 200 characters.
 - **Batches:** URLs go in batches sized by your tier, in order. Request starts are spaced by the tier's rate (plus 0.1 s); batches may overlap.
 

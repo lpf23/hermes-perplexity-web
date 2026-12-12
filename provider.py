@@ -19,6 +19,7 @@ import asyncio
 import logging
 import math
 import random
+import re
 import time
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Any, Callable, Union
@@ -68,6 +69,8 @@ TRANSIENT_STATUSES = frozenset({"crawl_timeout", "transient_error", "internal_er
 # The page metadata copied into a document; Perplexity sends dozens of page meta tags besides.
 METADATA_KEYS = ("source_url", "published_date", "origin", "fetched_at", "language")
 TITLE_MAX = 200
+# A date at the start of a metadata value: the only part copied into the page's dates line.
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 # Retry 408, 429 and 5xx after waiting (504 only once); other 4xx need a changed request.
 MAX_RETRIES = 2
 RETRY_DELAYS = (1.0, 3.0)
@@ -471,6 +474,26 @@ def _title(metadata: dict[str, Any], markdown: str) -> str:
     return ""
 
 
+def _date(value: Any) -> str:
+    """``YYYY-MM-DD`` from the start of a metadata value, or ``""``."""
+    match = _DATE.match(value.strip()) if isinstance(value, str) else None
+    return match.group(0) if match else ""
+
+
+def _dates_line(page: dict[str, Any]) -> str:
+    """A first line telling the model how current the page is, or ``""`` when there's nothing to
+    tell. Hermes passes only a document's URL, title and content to the model, so dates kept in
+    ``metadata`` would never reach it. Only dates are copied, so a page can't put text here."""
+    parts = []
+    published = _date(page.get("published_date"))
+    if published:
+        parts.append(f"Published: {published}")
+    if page.get("origin") == "cached":
+        fetched = _date(page.get("fetched_at"))
+        parts.append(f"Perplexity's cached copy from {fetched}" if fetched else "Perplexity's cached copy")
+    return f"[{' · '.join(parts)}]" if parts else ""
+
+
 def _document(url: str, result: dict[str, Any]) -> dict[str, Any]:
     markdown = result.get("markdown")
     if not isinstance(markdown, str) or not markdown.strip():
@@ -483,7 +506,9 @@ def _document(url: str, result: dict[str, Any]) -> dict[str, Any]:
         value = page.get(key)
         if isinstance(value, str) and value.strip():
             metadata[key] = value.strip()
-    return {"url": url, "title": title, "content": markdown, "raw_content": markdown, "metadata": metadata}
+    dates = _dates_line(page)
+    content = f"{dates}\n\n{markdown}" if dates else markdown
+    return {"url": url, "title": title, "content": content, "raw_content": content, "metadata": metadata}
 
 
 def _status_problem(status: dict[str, Any]) -> str:
