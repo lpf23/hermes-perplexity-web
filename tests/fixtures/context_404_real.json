@@ -6,9 +6,13 @@
         "https://github.com/lpf23/no-such-repo-404-probe",
         "https://www.kernel.org/no-such-page-404-probe"
       ],
+      "formats": [
+        "markdown"
+      ],
+      "timeout_ms": 60000,
       "max_age_seconds": 0
     },
-    "note": "curl capture: the request was not saved. urls come from the response; the other payload fields are unknown."
+    "note": "curl capture: payload taken from the curl command that made it."
   },
   "status": 200,
   "headers": {

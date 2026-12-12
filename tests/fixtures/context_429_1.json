@@ -4,9 +4,13 @@
     "payload": {
       "urls": [
         "https://example.com/?burst=1"
-      ]
+      ],
+      "formats": [
+        "markdown"
+      ],
+      "timeout_ms": 30000
     },
-    "note": "curl capture: the request was not saved. urls come from the response; the other payload fields are unknown."
+    "note": "curl capture: payload taken from the curl command that made it."
   },
   "status": 200,
   "headers": {
@@ -27,7 +31,7 @@
     "request_id": "b7f0c48c-0c21-40c1-b748-9f0bb3e36999",
     "results": [
       {
-        "markdown": "Example Domain\nThis domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.\n\n\u0647\u0630\u0627 \u0627\u0644\u0646\u0637\u0627\u0642 \u0645\u064f\u062e\u0635\u0635 \u0644\u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645 ",
+        "markdown": "Example Domain\nThis domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.\n\nهذا النطاق مُخصص للاستخدام ",
         "metadata": {
           "content_type": "text/html; charset=utf-8",
           "fetched_at": "2026-12-11T05:09:18Z",

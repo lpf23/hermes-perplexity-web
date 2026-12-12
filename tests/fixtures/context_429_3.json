@@ -1,8 +1,16 @@
 {
   "request": {
     "path": "/v1/context",
-    "payload": null,
-    "note": "curl capture: the request payload was not saved and the error body does not show it."
+    "payload": {
+      "urls": [
+        "https://example.com/?burst=3"
+      ],
+      "formats": [
+        "markdown"
+      ],
+      "timeout_ms": 30000
+    },
+    "note": "curl capture: payload taken from the curl command that made it."
   },
   "status": 429,
   "headers": {
