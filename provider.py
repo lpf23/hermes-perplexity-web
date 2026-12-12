@@ -1,19 +1,21 @@
 """Perplexity Search & Context as a Hermes web backend, provider name ``plexity``.
 
-Skeleton (Phase 1), derived from hermes-deepseek-web 0.2.0 by Adolanium. The provider registers and
-reports availability from ``PERPLEXITY_API_KEY``, read through Hermes' secret scope. ``search`` and
+Derived from hermes-deepseek-web 0.2.0 by Adolanium. The provider registers and reports
+availability from ``PERPLEXITY_API_KEY``, read through Hermes' secret scope. ``search`` and
 ``extract`` are not implemented yet and send nothing.
 
-The retry and time-budget helpers are 0.2.0's, unchanged. The response and error helpers still carry
-DeepSeek's names and wording; nothing calls them until they are rewritten in Phase 2.
+What they will use is in place: 0.2.0's retry and time-budget helpers, Perplexity's error bodies
+and hints, and HTTP clients that never store a cookie.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import random
 import time
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Any, Union
 from urllib.parse import urlsplit
 
@@ -27,17 +29,16 @@ logger = logging.getLogger(__name__)
 VERSION = "0.1.0"
 KEY_ENV = "PERPLEXITY_API_KEY"
 KEY_URL = "https://console.perplexity.ai/project/keys"
-TOP_UP_URL = "https://platform.deepseek.com/top_up"
-STATUS_URL = "https://status.deepseek.com/"
+TOP_UP_URL = "https://console.perplexity.ai"
+STATUS_URL = "https://status.perplexity.com/"
+SEARCH_URL = "https://api.perplexity.ai/search"
+CONTEXT_URL = "https://api.perplexity.ai/v1/context"
 
 TIMEOUT = 60.0
-SEARCH_LIMIT_MAX = 50
-QUERY_MAX = 128
+# Perplexity returns at most 20 web results (more only for people search).
+SEARCH_LIMIT_MAX = 20
 URL_MAX = 8192
-# Fetch allows 25 requests a second per account but also limits each domain, at a rate DeepSeek
-# does not publish; agents often read several pages from one site, so stay modest.
-CONCURRENCY = 5
-# DeepSeek's guidance: retry 408, 429 and 5xx after waiting; other 4xx need a changed request.
+# Retry 408, 429 and 5xx after waiting (504 only once); other 4xx need a changed request.
 MAX_RETRIES = 2
 RETRY_DELAYS = (1.0, 3.0)
 RETRY_AFTER_MAX = 10.0
@@ -49,7 +50,7 @@ CALL_BUDGET = 100.0
 MIN_ATTEMPT_TIME = 5.0
 # How often a wait checks whether the user stopped the agent.
 _POLL = 0.25
-# These failures happen before DeepSeek receives the request, so sending it again is safe.
+# These failures happen before Perplexity receives the request, so sending it again is safe.
 _CONNECT_ERRORS = (httpx.ConnectError, httpx.ConnectTimeout)
 _MESSAGE_MAX = 300
 
@@ -62,11 +63,11 @@ MISSING_KEY = f"Perplexity search and extract require {KEY_ENV}. Get a key at {K
 
 NOT_IMPLEMENTED = "The plexity web backend is not implemented yet. Choose another web backend."
 
-# What one attempt produced: DeepSeek's response, or the transport error that stopped it.
+# What one attempt produced: Perplexity's response, or the transport error that stopped it.
 Outcome = Union[httpx.Response, httpx.HTTPError]
 
 
-class DeepSeekError(Exception):
+class PlexityError(Exception):
     """A failure whose message is safe to hand to the model."""
 
 
@@ -78,6 +79,12 @@ def _headers(api_key: str) -> dict[str, str]:
     return {**_BASE_HEADERS, "Authorization": f"Bearer {api_key}"}
 
 
+def _client_options() -> dict[str, Any]:
+    """Keyword arguments for every ``httpx`` client. The API sets Cloudflare cookies; the jar
+    refuses them all, so nothing ties one request to the next."""
+    return {"timeout": TIMEOUT, "cookies": CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))}
+
+
 def _interrupted() -> bool:
     """True when the user stopped the agent (``/stop``) while this call was running."""
     try:
@@ -87,42 +94,62 @@ def _interrupted() -> bool:
     return is_interrupted()
 
 
-def _deepseek_message(response: httpx.Response) -> str:
-    """DeepSeek's own error text (it never contains the request's credentials), shortened."""
+def _error(response: httpx.Response) -> dict[str, Any]:
+    """The ``error`` object of a Perplexity error body, or ``{}``."""
     try:
         body = response.json()
     except ValueError:
-        return ""
+        return {}
     error = body.get("error") if isinstance(body, dict) else None
-    message = error.get("message") if isinstance(error, dict) else ""
+    return error if isinstance(error, dict) else {}
+
+
+def _message(response: httpx.Response) -> str:
+    """Perplexity's own error text, shortened: ``error.message``, or ``detail[0].msg`` in the
+    422 validation shape."""
+    message = _error(response).get("message")
+    if not message:
+        try:
+            body = response.json()
+        except ValueError:
+            return ""
+        detail = body.get("detail") if isinstance(body, dict) else None
+        first = detail[0] if isinstance(detail, list) and detail else None
+        message = first.get("msg") if isinstance(first, dict) else ""
     return str(message or "").strip()[:_MESSAGE_MAX]
 
 
-def _status_error(response: httpx.Response, kind: str, attempts: int = 1) -> DeepSeekError:
-    """``kind`` is ``"search"`` or ``"fetch"``; ``attempts`` counts the tries already made, so the
+def _status_error(response: httpx.Response, kind: str, attempts: int = 1) -> PlexityError:
+    """``kind`` is ``"search"`` or ``"extract"``; ``attempts`` counts the tries already made, so the
     agent knows retrying straight away is pointless."""
     code = response.status_code
+    error = _error(response)
     tried = f"Tried {attempts} times." if attempts > 1 else ""
-    if code == 401:
+    later = f"Try again later or check {STATUS_URL}."
+    if code == 400:
+        param = str(error.get("param") or "")[:_MESSAGE_MAX]
+        hints = ["This is a bug in the plugin.", f"Parameter: {param}." if param else ""]
+    elif code == 401 and error.get("type") == "insufficient_quota":
+        hints = [f"The Perplexity account is out of credit; top up at {TOP_UP_URL}."]
+    elif code == 401:
         hints = [f"Check {KEY_ENV}."]
-    elif code == 402:
-        hints = [f"The DeepSeek account is out of balance; top up at {TOP_UP_URL}."]
     elif code == 403:
-        hints = ["DeepSeek's security policy refused this page."]
-    elif code == 404:
-        hints = ["DeepSeek found no usable content at this URL."]
+        api = "Search" if kind == "search" else "Context"
+        hints = [f"This key cannot use the {api} API."]
     elif code == 429 and kind == "search":
-        hints = ["Rate limit reached (100 searches a second per account).", tried,
+        hints = ["Rate limit reached (50 search query units a second).", tried,
                  "Wait a little before searching again."]
     elif code == 429:
-        hints = ["Rate limit reached (25 page fetches a second per account, and a lower limit per site).",
-                 tried, "Wait a little before trying again, and fetch fewer pages from the same site at once."]
+        hints = ["Rate limit reached (extract requests a second are limited by usage tier: 1 at tier 0).",
+                 tried, "Wait a little before trying again."]
+    elif code == 504 and kind == "extract":
+        hints = [tried, "Send fewer URLs at once."]
     elif code == 408 or code >= 500:
-        hints = [tried, f"Try again later or check {STATUS_URL}."]
+        hints = [tried, later]
     else:
         hints = []
-    parts = [f"DeepSeek returned HTTP {code}.", *hints, _deepseek_message(response)]
-    return DeepSeekError(" ".join(part for part in parts if part))
+    parts = [f"Perplexity returned HTTP {code}.", *hints, _message(response)]
+    return PlexityError(" ".join(part for part in parts if part))
 
 
 def _retryable(response: httpx.Response) -> bool:
@@ -130,19 +157,26 @@ def _retryable(response: httpx.Response) -> bool:
     return code in (408, 429) or code >= 500
 
 
-def _retry_delay(response: httpx.Response, attempt: int) -> float:
-    """Seconds to wait before retry number ``attempt + 1``.
-
-    If DeepSeek's response has a ``Retry-After`` header giving a number of seconds, wait that long,
-    up to ``RETRY_AFTER_MAX``. If the header is missing, or gives a date instead of seconds, use
-    the fixed wait from ``RETRY_DELAYS``."""
-    header = response.headers.get("retry-after", "").strip()
+def _number(header: str) -> float | None:
+    """A header's value as a finite number, or ``None``."""
     try:
-        seconds = float(header)
+        value = float(header.strip())
     except ValueError:
-        seconds = -1.0
-    if seconds >= 0:
+        return None
+    return value if math.isfinite(value) else None
+
+
+def _retry_delay(response: httpx.Response, attempt: int) -> float:
+    """Seconds to wait before retry number ``attempt + 1``, at most ``RETRY_AFTER_MAX`` when a
+    header sets it: ``Retry-After`` in seconds; else, on a 429, the time left until
+    ``x-ratelimit-reset`` (a Unix timestamp); else the fixed wait from ``RETRY_DELAYS``."""
+    seconds = _number(response.headers.get("retry-after", ""))
+    if seconds is not None and seconds >= 0:
         return min(seconds, RETRY_AFTER_MAX)
+    if response.status_code == 429:
+        reset = _number(response.headers.get("x-ratelimit-reset", ""))
+        if reset is not None:
+            return min(max(reset - time.time(), 0.0), RETRY_AFTER_MAX)
     return _backoff(attempt)
 
 
@@ -163,12 +197,12 @@ def _retry_wait(outcome: Outcome, attempt: int, deadline: float) -> float | None
     if attempt >= MAX_RETRIES or _interrupted():
         return None
     if isinstance(outcome, httpx.Response):
-        if not _retryable(outcome):
+        if not _retryable(outcome) or (outcome.status_code == 504 and attempt >= 1):
             return None
         delay = _retry_delay(outcome, attempt)
     elif isinstance(outcome, _CONNECT_ERRORS):
         delay = _backoff(attempt)
-    else:  # a read timeout or a broken response: DeepSeek may still be working on it
+    else:  # a read timeout or a broken response: Perplexity may still be working on it
         return None
     delay = _jitter(delay)
     if deadline - time.monotonic() - delay < MIN_ATTEMPT_TIME:
@@ -221,7 +255,7 @@ def _send(client: httpx.Client, url: str, body: dict[str, Any], headers: dict[st
         wait = _retry_wait(outcome, attempt, deadline)
         if wait is None:
             return outcome, attempt + 1
-        logger.info("DeepSeek %s %s, retrying in %.1fs", kind, _describe(outcome), wait)
+        logger.info("Perplexity %s %s, retrying in %.1fs", kind, _describe(outcome), wait)
         if not _pause(wait):
             return outcome, attempt + 1
         attempt += 1
@@ -230,16 +264,16 @@ def _send(client: httpx.Client, url: str, body: dict[str, Any], headers: dict[st
 async def _asend(client: httpx.AsyncClient, url: str, body: dict[str, Any], headers: dict[str, str],
                  deadline: float, kind: str, semaphore: asyncio.Semaphore) -> tuple[Outcome, int]:
     """:func:`_send` for the event loop. Each attempt holds a ``semaphore`` slot only while its
-    request is in flight, so other URLs keep going during the wait. Raises :class:`DeepSeekError`
+    request is in flight, so other URLs keep going during the wait. Raises :class:`PlexityError`
     when the URL's turn comes after the user stopped the agent or too late in the time budget."""
     attempt = 0
     while True:
         async with semaphore:
             if attempt == 0:
                 if _interrupted():
-                    raise DeepSeekError("Not fetched: the agent was stopped.")
+                    raise PlexityError("Not fetched: the agent was stopped.")
                 if deadline - time.monotonic() < MIN_ATTEMPT_TIME:
-                    raise DeepSeekError("Not fetched: this extract call ran out of time. "
+                    raise PlexityError("Not fetched: this extract call ran out of time. "
                                         "Extract this URL again on its own.")
             try:
                 outcome: Outcome = await client.post(url, json=body, headers=headers,
@@ -249,23 +283,23 @@ async def _asend(client: httpx.AsyncClient, url: str, body: dict[str, Any], head
         wait = _retry_wait(outcome, attempt, deadline)
         if wait is None:
             return outcome, attempt + 1
-        logger.info("DeepSeek %s %s, retrying in %.1fs", kind, _describe(outcome), wait)
+        logger.info("Perplexity %s %s, retrying in %.1fs", kind, _describe(outcome), wait)
         if not await _apause(wait):
             return outcome, attempt + 1
         attempt += 1
 
 
-def _transport_error(exc: Exception, attempts: int = 1) -> DeepSeekError:
+def _transport_error(exc: Exception, attempts: int = 1) -> PlexityError:
     tried = f" after {attempts} attempts" if attempts > 1 else ""
     if isinstance(exc, httpx.TimeoutException):
-        return DeepSeekError(f"DeepSeek request timed out{tried}. Try again later.")
+        return PlexityError(f"Perplexity request timed out{tried}. Try again later.")
     if isinstance(exc, httpx.RequestError):
-        return DeepSeekError(f"Could not reach DeepSeek{tried}. Check your network connection.")
-    return DeepSeekError("DeepSeek returned an invalid response.")
+        return PlexityError(f"Could not reach Perplexity{tried}. Check your network connection.")
+    return PlexityError("Perplexity returned an invalid response.")
 
 
 def _payload(outcome: Outcome, kind: str, attempts: int = 1) -> dict[str, Any]:
-    """The JSON object of a successful response, or raise :class:`DeepSeekError`."""
+    """The JSON object of a successful response, or raise :class:`PlexityError`."""
     if not isinstance(outcome, httpx.Response):
         raise _transport_error(outcome, attempts)
     if outcome.status_code >= 400:
@@ -273,14 +307,14 @@ def _payload(outcome: Outcome, kind: str, attempts: int = 1) -> dict[str, Any]:
     try:
         body = outcome.json()
     except ValueError as exc:
-        raise DeepSeekError("DeepSeek returned a response that is not JSON.") from exc
+        raise PlexityError("Perplexity returned a response that is not JSON.") from exc
     if not isinstance(body, dict):
-        raise DeepSeekError("DeepSeek returned an invalid response.")
+        raise PlexityError("Perplexity returned an invalid response.")
     return body
 
 
 def _url_problem(url: str) -> str:
-    """Why DeepSeek Fetch would reject ``url``, or ``""`` when it is acceptable."""
+    """Why Perplexity would reject ``url``, or ``""`` when it is acceptable."""
     if len(url) > URL_MAX:
         return f"URLs longer than {URL_MAX} characters cannot be extracted."
     try:
@@ -296,33 +330,6 @@ def _url_problem(url: str) -> str:
 
 def _failed(url: str, error: str) -> dict[str, Any]:
     return {"url": url, "title": "", "content": "", "raw_content": "", "error": error, "metadata": {"sourceURL": url}}
-
-
-def _document(url: str, body: dict[str, Any]) -> dict[str, Any]:
-    content = body.get("content") or ""
-    if not isinstance(content, str) or not content.strip():
-        return _failed(url, "DeepSeek returned no content for this page.")
-    title = body.get("title") or ""
-    if not isinstance(title, str):
-        title = ""
-    return {"url": url, "title": title, "content": content, "raw_content": content,
-            "metadata": {"sourceURL": url, "title": title}}
-
-
-def _hit(row: dict[str, Any], position: int) -> dict[str, Any]:
-    # ``summary`` is DeepSeek's longer, model-oriented abstract; ``snippet`` is the UI blurb.
-    hit = {
-        "title": row.get("title") or "",
-        "url": row["url"],
-        "description": row.get("summary") or row.get("snippet") or "",
-        "position": position,
-    }
-    # The publication date (UTC, RFC 3339) lets the agent judge how current a result is. Hermes
-    # hands the result JSON to the model as-is, so an extra key reaches it; omitted when unknown.
-    date = row.get("date")
-    if isinstance(date, str) and date.strip():
-        hit["date"] = date.strip()
-    return hit
 
 
 class PlexityWebSearchProvider(WebSearchProvider):
