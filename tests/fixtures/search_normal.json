@@ -1,0 +1,65 @@
+{
+  "request": {
+    "path": "/search",
+    "payload": {
+      "query": "latest Linux kernel release",
+      "max_results": 5,
+      "search_type": "fast"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:54:53 GMT",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "connection": "close",
+    "server": "cloudflare",
+    "x-ratelimit-limit": "50",
+    "x-ratelimit-remaining": "49",
+    "x-ratelimit-reset": "1796964894",
+    "x-ratelimit-used": "1",
+    "x-request-id": "16088edb-117a-4b45-b516-10915a708b7a",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.225,
+  "body": {
+    "id": "16088edb-117a-4b45-b516-10915a708b7a",
+    "results": [
+      {
+        "last_updated": "2026-12-10",
+        "snippet": "The Linux Kernel Archives\n# The Linux Kernel Archives\n# The Linux Kernel Archives\n|**Latest Release**||\n|--|--|\n|7.3.8| |\n|mainline:|**7.4-rc6**|2026-12-06|[tarball]| |[patch]|[inc. patch]|[view diff]",
+        "title": "The Linux Kernel Archives",
+        "url": "https://kernel.org/"
+      },
+      {
+        "last_updated": "2026-12-11",
+        "snippet": "Latest Linux Kernel Versions\nhttps://www.kernel.org\nLatest Linux Kernel Versions\nWed, 09 Dec 2026 16:29:48 -0000\n7.4-rc6: mainline\nhttps://www.kernel.org/\n<table>\n<tr><th align=\"right\">Version:</th><t",
+        "title": "Latest Linux Kernel Versions",
+        "url": "https://www.kernel.org/feeds/kdist.xml"
+      },
+      {
+        "date": "2026-12-06",
+        "last_updated": "2026-12-10",
+        "snippet": "Linux Kernel latest version (7.3), LTS 6.18 & EOL dates\n# Linux Kernel latest version, LTS & end-of-life dates\nLatest version, released **Dec 6, 2026** (3 days ago) Supported\n7.3.8 Release notes \u2197\nThe",
+        "title": "Linux Kernel latest version, LTS & end-of-life dates",
+        "url": "https://latestat.com/linux"
+      },
+      {
+        "date": "2026-12-01",
+        "last_updated": "2026-12-02",
+        "snippet": "Active kernel releases\n# The Linux Kernel Archives\n# The Linux Kernel Archives\n# Active kernel releases\n2026-12-01\nIn Releases.\n...\n**Longterm release kernels**\n|Version|Maintainer|Released|Projected ",
+        "title": "Active kernel releases",
+        "url": "https://kernel.org/releases.html"
+      },
+      {
+        "last_updated": "2026-12-09",
+        "snippet": "The Linux Kernel Archives\n# The Linux Kernel Archives\n# The Linux Kernel Archives\n|**Latest Release**||\n|--|--|\n|7.3.8| |\n|mainline:|**7.4-rc6**|2026-12-06|[tarball]| |[patch]|[inc. patch]|[view diff]",
+        "title": "Social - The Linux Kernel Archives",
+        "url": "https://kernel.org/?wpmobileexternal=true&wpappninja_v=hvnlgyugw"
+      }
+    ]
+  },
+  "probe": "search_normal",
+  "recorded_at": "2026-12-11T04:54:53Z"
+}

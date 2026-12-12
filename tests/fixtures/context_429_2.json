@@ -1,0 +1,37 @@
+{
+  "request": {
+    "path": "/v1/context",
+    "payload": {
+      "urls": [
+        "https://example.com/?burst=2"
+      ],
+      "formats": [
+        "markdown"
+      ],
+      "timeout_ms": 30000
+    },
+    "note": "curl capture: payload taken from the curl command that made it."
+  },
+  "status": 429,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 05:09:16 GMT",
+    "content-type": "application/json",
+    "content-length": "168",
+    "server": "cloudflare",
+    "retry-after": "1",
+    "x-request-id": "f74f73da-24c4-4227-856d-886fe8e7c3e9",
+    "access-control-allow-origin": "*",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "body": {
+    "error": {
+      "message": "Rate limit exceeded, please try again later.",
+      "type": "request_rate_limit_exceeded",
+      "code": 429,
+      "request_id": "f74f73da-24c4-4227-856d-886fe8e7c3e9"
+    }
+  },
+  "probe": "context_429_2",
+  "recorded_at": "2026-12-11T05:09:16Z"
+}

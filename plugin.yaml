@@ -1,0 +1,16 @@
+name: hermes-perplexity-web
+version: "0.1.0"
+description: "Perplexity web backend: web_search through the Perplexity Search API and web_extract through the Context API, with PERPLEXITY_API_KEY. Skeleton: search and extract are not implemented yet. Unofficial; not affiliated with Perplexity."
+author: Lee Foster
+license: MIT
+homepage: https://github.com/lpf23/hermes-perplexity-web
+manifest_version: 1
+kind: backend
+requires_hermes: ">=0.21.6"
+provides_web_providers:
+  - plexity
+requires_env:
+  - name: PERPLEXITY_API_KEY
+    description: "Perplexity API key. Required for both search and extract."
+    url: https://console.perplexity.ai/project/keys
+    secret: true

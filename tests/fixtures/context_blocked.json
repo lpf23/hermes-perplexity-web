@@ -1,0 +1,60 @@
+{
+  "request": {
+    "path": "/v1/context",
+    "payload": {
+      "urls": [
+        "https://www.reddit.com/r/linux/",
+        "https://www.linkedin.com/feed/"
+      ],
+      "formats": [
+        "markdown"
+      ],
+      "timeout_ms": 90000
+    }
+  },
+  "status": 200,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:55:15 GMT",
+    "content-type": "application/json",
+    "content-length": "338",
+    "connection": "close",
+    "server": "cloudflare",
+    "x-ratelimit-limit": "1",
+    "x-ratelimit-remaining": "0",
+    "x-ratelimit-reset": "1796964916",
+    "x-ratelimit-used": "1",
+    "x-request-id": "8e2f33b3-1ef4-410c-ae16-080a46469a04",
+    "access-control-allow-origin": "*",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.125,
+  "body": {
+    "request_id": "8e2f33b3-1ef4-410c-ae16-080a46469a04",
+    "results": [
+      {
+        "status": {
+          "message": "This URL is blocked.",
+          "type": "blocked"
+        },
+        "url": "https://www.reddit.com/r/linux/"
+      },
+      {
+        "status": {
+          "message": "This URL is blocked.",
+          "type": "blocked"
+        },
+        "url": "https://www.linkedin.com/feed/"
+      }
+    ],
+    "usage": {
+      "cost": {
+        "currency": "USD",
+        "total_cost": 0
+      },
+      "fetched_urls": 0
+    }
+  },
+  "probe": "context_blocked",
+  "recorded_at": "2026-12-11T04:55:15Z"
+}

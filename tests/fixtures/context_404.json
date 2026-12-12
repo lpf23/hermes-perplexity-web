@@ -1,0 +1,52 @@
+{
+  "request": {
+    "path": "/v1/context",
+    "payload": {
+      "urls": [
+        "https://httpbin.org/status/404"
+      ],
+      "formats": [
+        "markdown"
+      ],
+      "timeout_ms": 90000
+    }
+  },
+  "status": 200,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:55:16 GMT",
+    "content-type": "application/json",
+    "content-length": "235",
+    "connection": "close",
+    "server": "cloudflare",
+    "x-ratelimit-limit": "1",
+    "x-ratelimit-remaining": "0",
+    "x-ratelimit-reset": "1796964917",
+    "x-ratelimit-used": "1",
+    "x-request-id": "4af09263-7fe6-485e-b51c-275664c8a322",
+    "access-control-allow-origin": "*",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.127,
+  "body": {
+    "request_id": "4af09263-7fe6-485e-b51c-275664c8a322",
+    "results": [
+      {
+        "status": {
+          "message": "This URL is blocked.",
+          "type": "blocked"
+        },
+        "url": "https://httpbin.org/status/404"
+      }
+    ],
+    "usage": {
+      "cost": {
+        "currency": "USD",
+        "total_cost": 0
+      },
+      "fetched_urls": 0
+    }
+  },
+  "probe": "context_404",
+  "recorded_at": "2026-12-11T04:55:16Z"
+}

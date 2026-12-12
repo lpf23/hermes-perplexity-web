@@ -1,0 +1,68 @@
+{
+  "request": {
+    "path": "/search",
+    "payload": {
+      "query": "Linux homelab self-hosted AI agent configuration with Tailscale, Caddy reverse proxy, Cloudflare DNS and systemd hardening Linux homelab self-hosted AI agent configuration with Tailscale, Caddy reverse proxy, Cloudflare DNS and systemd hardening Linux homex",
+      "max_results": 5,
+      "search_type": "fast"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:54:56 GMT",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "connection": "close",
+    "server": "cloudflare",
+    "x-ratelimit-limit": "50",
+    "x-ratelimit-remaining": "49",
+    "x-ratelimit-reset": "1796964897",
+    "x-ratelimit-used": "1",
+    "x-request-id": "148d11bb-d041-46fb-8298-0aa0eaf321e4",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.264,
+  "body": {
+    "id": "148d11bb-d041-46fb-8298-0aa0eaf321e4",
+    "results": [
+      {
+        "date": "2026-04-26",
+        "last_updated": "2026-12-09",
+        "snippet": "GitHub - gr0-o-0t/homelab: A modular, secure homelab stack exposing self-hosted services exclusively over a private Tailscale network, fronted by Caddy reverse proxy with automatic wildcard TLS via Cl",
+        "title": "GitHub - gr0-o-0t/homelab: A modular, secure homelab stack exposing self-hosted services exclusively over a private Tailscale network, fronted by Caddy reverse proxy with automatic wildcard TLS via Cloudflare.",
+        "url": "https://github.com/gr0-o-0t/homelab"
+      },
+      {
+        "date": "2026-01-14",
+        "last_updated": "2026-10-13",
+        "snippet": "homelab-blueprint/docs/ARCHITECTURE.md at master \u00b7 caduff97/homelab-blueprint \u00b7 GitHub\n...\nThe server is a Proxmox LXC container (CT 100) bridged to the home LAN via the Proxmox host.\n...\nPrivate serv",
+        "title": "homelab-blueprint/docs/ARCHITECTURE.md at master \u00b7 caduff97 ...",
+        "url": "https://github.com/caduff97/homelab-blueprint/blob/master/docs/ARCHITECTURE.md"
+      },
+      {
+        "date": "2026-11-09",
+        "last_updated": "2026-12-07",
+        "snippet": "You end up with agentes.chat on your Tailscale network (your tailnet), at\n`https://agentes.<your-tailnet>.ts.net` with a real certificate.\nOnly devices signed in to your\ntailnet can open it: no domain",
+        "title": "agentes-chat/SELF_HOSTING.md at main \u00b7 agentes-chat/agentes-chat",
+        "url": "https://github.com/agentes-chat/agentes-chat/blob/main/SELF_HOSTING.md"
+      },
+      {
+        "date": "2026-11-25",
+        "last_updated": "2026-12-08",
+        "snippet": "GitHub - dev-profectus/homelab: Self-hosted Ubuntu homelab: Caddy DNS-01 HTTPS, AdGuard DNS, Tailscale, Ansible IaC, Mini-SOC, Restic backups & GPU Wake-on-LAN AI offload.\n...\nSelf-hosted Ubuntu homel",
+        "title": "GitHub - dev-profectus/homelab: Self-hosted Ubuntu homelab: Caddy DNS-01 HTTPS, AdGuard DNS, Tailscale, Ansible IaC, Mini-SOC, Restic backups & GPU Wake-on-LAN AI offload.",
+        "url": "https://github.com/dev-profectus/homelab"
+      },
+      {
+        "date": "2026-11-30",
+        "last_updated": "2026-12-02",
+        "snippet": "How to install self-hosted agentes.chat on a Linux VPS - DEV Community\n...\n# How to install self-hosted agentes.chat on a Linux VPS\n...\nSelf-hosting **agentes.chat** on your own Linux VPS gives you a ",
+        "title": "How to install self-hosted agentes.chat on a Linux VPS",
+        "url": "https://practicaldev-herokuapp-com.freetls.fastly.net/nuvits/how-to-install-self-hosted-agenteschat-on-a-linux-vps-cnn"
+      }
+    ]
+  },
+  "probe": "search_257_chars",
+  "recorded_at": "2026-12-11T04:54:56Z"
+}

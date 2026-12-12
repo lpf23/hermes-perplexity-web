@@ -1,0 +1,48 @@
+{
+  "request": {
+    "path": "/v1/context",
+    "payload": {
+      "urls": [
+        "https://example.com/?probe=0",
+        "https://example.com/?probe=1",
+        "https://example.com/?probe=2",
+        "https://example.com/?probe=3",
+        "https://example.com/?probe=4",
+        "https://example.com/?probe=5",
+        "https://example.com/?probe=6",
+        "https://example.com/?probe=7",
+        "https://example.com/?probe=8",
+        "https://example.com/?probe=9",
+        "https://example.com/?probe=10"
+      ],
+      "formats": [
+        "markdown"
+      ],
+      "timeout_ms": 90000
+    }
+  },
+  "status": 400,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:55:23 GMT",
+    "content-type": "application/json",
+    "content-length": "178",
+    "connection": "close",
+    "server": "cloudflare",
+    "x-request-id": "81e7e470-64f4-413d-b32d-3f6a27810c86",
+    "access-control-allow-origin": "*",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.13,
+  "body": {
+    "error": {
+      "message": "urls must contain at most 10 URLs for this account",
+      "type": "invalid_request",
+      "code": 400,
+      "param": "urls",
+      "request_id": "81e7e470-64f4-413d-b32d-3f6a27810c86"
+    }
+  },
+  "probe": "context_over_tier0_11_urls",
+  "recorded_at": "2026-12-11T04:55:23Z"
+}

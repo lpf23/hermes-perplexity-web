@@ -1,0 +1,35 @@
+{
+  "request": {
+    "path": "/v1/context",
+    "payload": {
+      "urls": [
+        "https://example.com"
+      ],
+      "formats": [
+        "markdown"
+      ],
+      "timeout_ms": 90000
+    }
+  },
+  "status": 401,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:55:20 GMT",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "connection": "close",
+    "server": "cloudflare",
+    "access-control-allow-origin": "*",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.114,
+  "body": {
+    "error": {
+      "message": "Invalid API key provided. You can find your API key at https://console.perplexity.ai.",
+      "type": "invalid_api_key",
+      "code": 401
+    }
+  },
+  "probe": "context_bad_key",
+  "recorded_at": "2026-12-11T04:55:20Z"
+}

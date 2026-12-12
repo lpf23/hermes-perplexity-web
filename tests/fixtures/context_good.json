@@ -1,0 +1,62 @@
+{
+  "request": {
+    "path": "/v1/context",
+    "payload": {
+      "urls": [
+        "https://example.com"
+      ],
+      "formats": [
+        "markdown"
+      ],
+      "timeout_ms": 90000
+    }
+  },
+  "status": 200,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:55:10 GMT",
+    "content-type": "application/json",
+    "content-length": "652",
+    "connection": "close",
+    "server": "cloudflare",
+    "x-ratelimit-limit": "1",
+    "x-ratelimit-remaining": "0",
+    "x-ratelimit-reset": "1796964911",
+    "x-ratelimit-used": "1",
+    "x-request-id": "25a5f7d8-a716-4169-b067-d02d8c1fc7da",
+    "access-control-allow-origin": "*",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.301,
+  "body": {
+    "request_id": "25a5f7d8-a716-4169-b067-d02d8c1fc7da",
+    "results": [
+      {
+        "markdown": "Example Domain\nThis domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+        "metadata": {
+          "content_type": "text/html; charset=utf-8",
+          "fetched_at": "2026-12-11T03:55:26Z",
+          "language": "en",
+          "origin": "cached",
+          "source_url": "https://example.com/",
+          "title": "Aukcja Toyota Tundra 2021 - 353 958 km",
+          "viewport": "width=device-width,initial-scale=1"
+        },
+        "status": {
+          "status_code": 200,
+          "type": "ok"
+        },
+        "url": "https://example.com"
+      }
+    ],
+    "usage": {
+      "cost": {
+        "currency": "USD",
+        "total_cost": 0.001
+      },
+      "fetched_urls": 1
+    }
+  },
+  "probe": "context_good",
+  "recorded_at": "2026-12-11T04:55:10Z"
+}
