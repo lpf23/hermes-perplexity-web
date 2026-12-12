@@ -1,0 +1,67 @@
+{
+  "request": {
+    "path": "/search",
+    "payload": {
+      "query": "test",
+      "max_results": 5,
+      "search_type": "fast",
+      "bogus_field": 1
+    }
+  },
+  "status": 200,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:55:03 GMT",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "connection": "close",
+    "server": "cloudflare",
+    "x-ratelimit-limit": "50",
+    "x-ratelimit-remaining": "49",
+    "x-ratelimit-reset": "1796964904",
+    "x-ratelimit-used": "1",
+    "x-request-id": "ed0e0a76-a641-4db1-ad73-046f0cfb1f70",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.227,
+  "body": {
+    "id": "ed0e0a76-a641-4db1-ad73-046f0cfb1f70",
+    "results": [
+      {
+        "date": "2026-06-01",
+        "last_updated": "2026-06-01",
+        "snippet": "TEST Definition & Meaning - Merriam-Webster\n- noun (1)\n- adjective\n- noun (2)\n- abbreviation\n...\n# test\n...\n1\na\n**: ** a means of testing: such as\n(1)\n**: ** something (such as a series of questions o",
+        "title": "TEST Definition & Meaning",
+        "url": "https://www.merriam-webster.com/dictionary/test"
+      },
+      {
+        "date": "2026-01-01",
+        "last_updated": "2026-12-09",
+        "snippet": "TEST | English meaning - Cambridge Dictionary\n# Meaning of test in English\ntest\nnoun [ C ] uk/test/ us/test/\nA1\na way of discovering, by questions or practical activities, what someone knows, or what ",
+        "title": "TEST | English meaning - Cambridge Dictionary",
+        "url": "https://dictionary.cambridge.org/dictionary/english/test"
+      },
+      {
+        "last_updated": "2026-11-04",
+        "snippet": "test noun - Definition, pictures, pronunciation and usage notes | Oxford Advanced Learner's Dictionary at OxfordLearnersDictionaries.com\n...\n# test\nnoun\n/test/\n/test/\n...\n1. ## of knowledge/ability\nan",
+        "title": "test noun - Definition, pictures, pronunciation and usage notes",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/test_1"
+      },
+      {
+        "last_updated": "2026-12-10",
+        "snippet": "Test Definition & Meaning | Britannica Dictionary\n...\n28 ENTRIES FOUND:\n...\n- test (verb)\n...\n^1^ test /\u02c8t\u025bst/ noun\nplural tests\n^1^ test\nnoun\nplural tests\nBritannica Dictionary definition of TEST\n[co",
+        "title": "Test Definition & Meaning | Britannica Dictionary",
+        "url": "https://www.britannica.com/dictionary/test"
+      },
+      {
+        "date": "2026-01-01",
+        "last_updated": "2026-12-11",
+        "snippet": "TEST | meaning - Cambridge Learner's Dictionary\n# Meaning of test \u2013 Learner\u2019s Dictionary\ntest\nnoun [ C ] uk/test/ us\n### test noun [C] ( EXAM )\nA1\na set of questions to measure someone's knowledge or ",
+        "title": "TEST | meaning - Cambridge Learner's Dictionary",
+        "url": "https://dictionary.cambridge.org/dictionary/learner-english/test"
+      }
+    ]
+  },
+  "probe": "search_unknown_field",
+  "recorded_at": "2026-12-11T04:55:03Z"
+}

@@ -1,0 +1,106 @@
+{
+  "request": {
+    "path": "/v1/context",
+    "payload": {
+      "urls": [
+        "http://github.com"
+      ],
+      "formats": [
+        "markdown"
+      ],
+      "timeout_ms": 90000
+    }
+  },
+  "status": 200,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:55:13 GMT",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "connection": "close",
+    "server": "cloudflare",
+    "x-ratelimit-limit": "1",
+    "x-ratelimit-remaining": "0",
+    "x-ratelimit-reset": "1796964914",
+    "x-ratelimit-used": "1",
+    "x-request-id": "e829c20a-1533-4cc1-9c5a-f83b73297d7a",
+    "access-control-allow-origin": "*",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.342,
+  "body": {
+    "request_id": "e829c20a-1533-4cc1-9c5a-f83b73297d7a",
+    "results": [
+      {
+        "markdown": "GitHub \u00b7 Change is constant. GitHub keeps you ahead. \u00b7 GitHub \u00b7 GitHub\n\n- - GitHub Universe\n\nGitHub Universe \u201826 Recap\n\n# Software still starts with you\n\n## Product walkthrough\n\nCopilot reviews propos",
+        "metadata": {
+          "apple-itunes-app": "app-id=1477376905, app-argument=https://github.com/",
+          "browser-errors-url": "https://api.github.com/_private/browser/errors",
+          "browser-stats-url": "https://api.github.com/_private/browser/stats",
+          "client-route-pattern": "/home",
+          "color-scheme": "light dark",
+          "content_type": "text/html; charset=utf-8",
+          "current-catalog-service-hash": "40dc28bd654b20f337468a532ff456ed5863889cfbb4e982b793597321d48d3f",
+          "description": "Join the world's most widely adopted, AI-powered developer platform where millions of developers, businesses, and the largest open source community build software that advances humanity.",
+          "disable-turbo": "true",
+          "expected-hostname": "github.com",
+          "fb:app_id": "1401488693436528",
+          "fetched_at": "2026-12-10T13:30:07Z",
+          "github-keyboard-shortcuts": "dashboards,copilot",
+          "google-site-verification": "Apib7-x98H0j5cPqHWwSMm6dNU4GmODRoqxLiDzdx9I",
+          "hostname": "github.com",
+          "is_logged_out_page": "true",
+          "language": "en",
+          "octolytics-page-type": "marketing",
+          "octolytics-revenue-play": "Platform",
+          "octolytics-url": "https://collector.github.com/github/collect",
+          "og:description": "Join the world's most widely adopted, AI-powered developer platform where millions of developers, businesses, and the largest open source community build software that advances humanity.",
+          "og:image": "https://images.ctfassets.net/8aevphvgewt8/76epZKB2wF998m4e4bLLXn/c505f20b00ec70b88b1be5aec42c4be4/OG_image.jpg",
+          "og:image:alt": "Join the world's most widely adopted, AI-powered developer platform where millions of developers, businesses, and the largest open source community build software that advances humanity.",
+          "og:site_name": "GitHub",
+          "og:title": "GitHub \u00b7 Change is constant. GitHub keeps you ahead. \u00b7 GitHub",
+          "og:type": "object",
+          "og:url": "https://github.com/",
+          "origin": "cached",
+          "page-subject": "GitHub",
+          "published_date": "2026-10-15",
+          "react-import-map": "react,react-dom,react-dom/client,react-dom/profiling,react-is,react/compiler-runtime,react/jsx-dev-runtime,react/jsx-runtime,scheduler@7ea103372597",
+          "react-profiling": "0",
+          "release": "1ebcd17d933e46d595fdfd61e45b2db3b220372f",
+          "route-action": "index",
+          "route-controller": "dashboard",
+          "route-pattern": "/",
+          "source_url": "http://github.com/",
+          "theme-color": "#1e2327",
+          "title": "GitHub \u00b7 Change is constant. GitHub keeps you ahead. \u00b7 GitHub",
+          "turbo-body-classes": "logged-out env-production page-responsive marketing-stack",
+          "turbo-cache-control": [
+            "no-preview",
+            "no-cache"
+          ],
+          "twitter:card": "summary_large_image",
+          "twitter:description": "Join the world's most widely adopted, AI-powered developer platform where millions of developers, businesses, and the largest open source community build software that advances humanity.",
+          "twitter:image": "https://images.ctfassets.net/8aevphvgewt8/76epZKB2wF998m4e4bLLXn/c505f20b00ec70b88b1be5aec42c4be4/OG_image.jpg",
+          "twitter:site": "@github",
+          "twitter:title": "GitHub \u00b7 Change is constant. GitHub keeps you ahead. \u00b7 GitHub",
+          "ui-target": "full",
+          "viewport": "width=device-width"
+        },
+        "status": {
+          "status_code": 200,
+          "type": "ok"
+        },
+        "url": "http://github.com"
+      }
+    ],
+    "usage": {
+      "cost": {
+        "currency": "USD",
+        "total_cost": 0.001
+      },
+      "fetched_urls": 1
+    }
+  },
+  "probe": "context_redirect",
+  "recorded_at": "2026-12-11T04:55:13Z"
+}

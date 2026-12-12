@@ -1,0 +1,291 @@
+{
+  "burst": 6,
+  "statuses": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+  ],
+  "responses": [
+    {
+      "request": {
+        "path": "/v1/context",
+        "payload": {
+          "urls": [
+            "not-a-url"
+          ],
+          "formats": [
+            "markdown"
+          ],
+          "timeout_ms": 90000
+        }
+      },
+      "status": 200,
+      "headers": {
+        "date": "Fri, 11 Dec 2026 04:55:24 GMT",
+        "content-type": "application/json",
+        "content-length": "217",
+        "connection": "close",
+        "server": "cloudflare",
+        "x-request-id": "1447a234-4fbe-4781-88ba-1391aefd3a59",
+        "access-control-allow-origin": "*",
+        "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      },
+      "elapsed_s": 0.113,
+      "body": {
+        "request_id": "1447a234-4fbe-4781-88ba-1391aefd3a59",
+        "results": [
+          {
+            "status": {
+              "message": "The URL is invalid.",
+              "type": "invalid_url"
+            },
+            "url": "not-a-url"
+          }
+        ],
+        "usage": {
+          "cost": {
+            "currency": "USD",
+            "total_cost": 0
+          },
+          "fetched_urls": 0
+        }
+      }
+    },
+    {
+      "request": {
+        "path": "/v1/context",
+        "payload": {
+          "urls": [
+            "not-a-url"
+          ],
+          "formats": [
+            "markdown"
+          ],
+          "timeout_ms": 90000
+        }
+      },
+      "status": 200,
+      "headers": {
+        "date": "Fri, 11 Dec 2026 04:55:24 GMT",
+        "content-type": "application/json",
+        "content-length": "217",
+        "connection": "close",
+        "server": "cloudflare",
+        "x-request-id": "77afe41c-c7d6-449e-bab7-faf7e469e0c1",
+        "access-control-allow-origin": "*",
+        "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      },
+      "elapsed_s": 0.105,
+      "body": {
+        "request_id": "77afe41c-c7d6-449e-bab7-faf7e469e0c1",
+        "results": [
+          {
+            "status": {
+              "message": "The URL is invalid.",
+              "type": "invalid_url"
+            },
+            "url": "not-a-url"
+          }
+        ],
+        "usage": {
+          "cost": {
+            "currency": "USD",
+            "total_cost": 0
+          },
+          "fetched_urls": 0
+        }
+      }
+    },
+    {
+      "request": {
+        "path": "/v1/context",
+        "payload": {
+          "urls": [
+            "not-a-url"
+          ],
+          "formats": [
+            "markdown"
+          ],
+          "timeout_ms": 90000
+        }
+      },
+      "status": 200,
+      "headers": {
+        "date": "Fri, 11 Dec 2026 04:55:24 GMT",
+        "content-type": "application/json",
+        "content-length": "217",
+        "connection": "close",
+        "server": "cloudflare",
+        "x-request-id": "df517c5a-7dfd-4ad7-ad2f-5b7bc55a5fc8",
+        "access-control-allow-origin": "*",
+        "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      },
+      "elapsed_s": 0.111,
+      "body": {
+        "request_id": "df517c5a-7dfd-4ad7-ad2f-5b7bc55a5fc8",
+        "results": [
+          {
+            "status": {
+              "message": "The URL is invalid.",
+              "type": "invalid_url"
+            },
+            "url": "not-a-url"
+          }
+        ],
+        "usage": {
+          "cost": {
+            "currency": "USD",
+            "total_cost": 0
+          },
+          "fetched_urls": 0
+        }
+      }
+    },
+    {
+      "request": {
+        "path": "/v1/context",
+        "payload": {
+          "urls": [
+            "not-a-url"
+          ],
+          "formats": [
+            "markdown"
+          ],
+          "timeout_ms": 90000
+        }
+      },
+      "status": 200,
+      "headers": {
+        "date": "Fri, 11 Dec 2026 04:55:24 GMT",
+        "content-type": "application/json",
+        "content-length": "217",
+        "connection": "close",
+        "server": "cloudflare",
+        "x-request-id": "6075d3ad-e7be-430b-bfb5-4201e64111e6",
+        "access-control-allow-origin": "*",
+        "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      },
+      "elapsed_s": 0.098,
+      "body": {
+        "request_id": "6075d3ad-e7be-430b-bfb5-4201e64111e6",
+        "results": [
+          {
+            "status": {
+              "message": "The URL is invalid.",
+              "type": "invalid_url"
+            },
+            "url": "not-a-url"
+          }
+        ],
+        "usage": {
+          "cost": {
+            "currency": "USD",
+            "total_cost": 0
+          },
+          "fetched_urls": 0
+        }
+      }
+    },
+    {
+      "request": {
+        "path": "/v1/context",
+        "payload": {
+          "urls": [
+            "not-a-url"
+          ],
+          "formats": [
+            "markdown"
+          ],
+          "timeout_ms": 90000
+        }
+      },
+      "status": 200,
+      "headers": {
+        "date": "Fri, 11 Dec 2026 04:55:24 GMT",
+        "content-type": "application/json",
+        "content-length": "217",
+        "connection": "close",
+        "server": "cloudflare",
+        "x-request-id": "dcce87ee-3864-421d-995f-59a5f9edecae",
+        "access-control-allow-origin": "*",
+        "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      },
+      "elapsed_s": 0.108,
+      "body": {
+        "request_id": "dcce87ee-3864-421d-995f-59a5f9edecae",
+        "results": [
+          {
+            "status": {
+              "message": "The URL is invalid.",
+              "type": "invalid_url"
+            },
+            "url": "not-a-url"
+          }
+        ],
+        "usage": {
+          "cost": {
+            "currency": "USD",
+            "total_cost": 0
+          },
+          "fetched_urls": 0
+        }
+      }
+    },
+    {
+      "request": {
+        "path": "/v1/context",
+        "payload": {
+          "urls": [
+            "not-a-url"
+          ],
+          "formats": [
+            "markdown"
+          ],
+          "timeout_ms": 90000
+        }
+      },
+      "status": 200,
+      "headers": {
+        "date": "Fri, 11 Dec 2026 04:55:24 GMT",
+        "content-type": "application/json",
+        "content-length": "217",
+        "connection": "close",
+        "server": "cloudflare",
+        "x-request-id": "bc4827f4-6ef8-4b73-954b-162f8a6c419d",
+        "access-control-allow-origin": "*",
+        "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      },
+      "elapsed_s": 0.101,
+      "body": {
+        "request_id": "bc4827f4-6ef8-4b73-954b-162f8a6c419d",
+        "results": [
+          {
+            "status": {
+              "message": "The URL is invalid.",
+              "type": "invalid_url"
+            },
+            "url": "not-a-url"
+          }
+        ],
+        "usage": {
+          "cost": {
+            "currency": "USD",
+            "total_cost": 0
+          },
+          "fetched_urls": 0
+        }
+      }
+    }
+  ],
+  "probe": "context_burst_429",
+  "recorded_at": "2026-12-11T04:55:24Z"
+}

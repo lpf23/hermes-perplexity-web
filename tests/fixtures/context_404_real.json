@@ -1,0 +1,58 @@
+{
+  "request": {
+    "path": "/v1/context",
+    "payload": {
+      "urls": [
+        "https://github.com/lpf23/no-such-repo-404-probe",
+        "https://www.kernel.org/no-such-page-404-probe"
+      ],
+      "max_age_seconds": 0
+    },
+    "note": "curl capture: the request was not saved. urls come from the response; the other payload fields are unknown."
+  },
+  "status": 200,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 05:14:07 GMT",
+    "content-type": "application/json",
+    "content-length": "435",
+    "server": "cloudflare",
+    "x-ratelimit-limit": "1",
+    "x-ratelimit-remaining": "0",
+    "x-ratelimit-reset": "1796966048",
+    "x-ratelimit-used": "1",
+    "x-request-id": "3fe8adac-45e0-4039-81be-503d4e496207",
+    "access-control-allow-origin": "*",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "body": {
+    "request_id": "3fe8adac-45e0-4039-81be-503d4e496207",
+    "results": [
+      {
+        "status": {
+          "message": "The page could not be fetched.",
+          "status_code": 404,
+          "type": "crawl_failed"
+        },
+        "url": "https://github.com/lpf23/no-such-repo-404-probe"
+      },
+      {
+        "status": {
+          "message": "The page could not be fetched.",
+          "status_code": 404,
+          "type": "crawl_failed"
+        },
+        "url": "https://www.kernel.org/no-such-page-404-probe"
+      }
+    ],
+    "usage": {
+      "cost": {
+        "currency": "USD",
+        "total_cost": 0
+      },
+      "fetched_urls": 0
+    }
+  },
+  "probe": "context_404_real",
+  "recorded_at": "2026-12-11T05:14:07Z"
+}

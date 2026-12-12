@@ -1,0 +1,65 @@
+{
+  "request": {
+    "path": "/search",
+    "payload": {
+      "query": "how does systemd socket activation work",
+      "max_results": 5,
+      "search_type": "fast"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:55:07 GMT",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "connection": "close",
+    "server": "cloudflare",
+    "x-ratelimit-limit": "50",
+    "x-ratelimit-remaining": "49",
+    "x-ratelimit-reset": "1796964908",
+    "x-ratelimit-used": "1",
+    "x-request-id": "f2483c1c-f013-4337-ac8a-db656f52054d",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.222,
+  "body": {
+    "id": "f2483c1c-f013-4337-ac8a-db656f52054d",
+    "results": [
+      {
+        "last_updated": "2026-10-26",
+        "snippet": "systemd-socket-activate(1) - Linux manual page\nLinux/UNIX system programming training\n# systemd-socket-activate(1) \u2014 Linux manual page\nNAME | SYNOPSIS | DESCRIPTION | OPTIONS | ENVIRONMENT VARIABLES |",
+        "title": "systemd-socket-activate(1) \u2014 Linux manual page",
+        "url": "https://www.man7.org/linux/man-pages/man1/systemd-socket-activate.1.html"
+      },
+      {
+        "date": "2026-11-25",
+        "last_updated": "2026-12-09",
+        "snippet": "systemd.socket - Socket unit configuration\n...\nA unit configuration file whose name ends in \".socket\"\nencodes information about an IPC or network socket or a file system FIFO\ncontrolled and supervised",
+        "title": "systemd.socket(5) \u2014 systemd",
+        "url": "https://manpages.opensuse.org/Tumbleweed/systemd/systemd.socket.5.en.html"
+      },
+      {
+        "last_updated": "2026-11-11",
+        "snippet": "systemd.socket - Socket unit configuration\n...\nA unit configuration file whose name ends in \".socket\"\nencodes information about an IPC or network socket or a file system FIFO\ncontrolled and supervised",
+        "title": "systemd.socket(5) \u2014 Arch manual pages",
+        "url": "https://man.archlinux.org/man/systemd.socket.5"
+      },
+      {
+        "date": "2025-02-02",
+        "last_updated": "2026-10-03",
+        "snippet": "# Systemd Socket Activation Explained\nStop Wasting Resources: how to start your services on demand\n...\n## \ud83d\udcad What ? #\nOr a database that spins up only when a query comes in: this is the *magic* of sock",
+        "title": "Systemd Socket Activation Explained",
+        "url": "https://ilmanzo.github.io/post/systemd-socket-activated-services/"
+      },
+      {
+        "last_updated": "2026-11-08",
+        "snippet": "A unit configuration file whose name ends in\n\".socket\" encodes information about an IPC or network socket or a file system FIFO controlled and supervised by systemd, for socket-based activation.\nThis ",
+        "title": "Config::Model::models::Systemd::Section::Socket",
+        "url": "https://manpages.ubuntu.com/manpages/focal/man3/Config::Model::models::Systemd::Section::Socket.3pm.html"
+      }
+    ]
+  },
+  "probe": "search_default_snippet",
+  "recorded_at": "2026-12-11T04:55:07Z"
+}

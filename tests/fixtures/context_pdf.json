@@ -1,0 +1,62 @@
+{
+  "request": {
+    "path": "/v1/context",
+    "payload": {
+      "urls": [
+        "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+      ],
+      "formats": [
+        "markdown"
+      ],
+      "timeout_ms": 90000
+    }
+  },
+  "status": 200,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:55:18 GMT",
+    "content-type": "application/json",
+    "content-length": "572",
+    "connection": "close",
+    "server": "cloudflare",
+    "x-ratelimit-limit": "1",
+    "x-ratelimit-remaining": "0",
+    "x-ratelimit-reset": "1796964919",
+    "x-ratelimit-used": "1",
+    "x-request-id": "1f3c35d1-2888-4d4c-aa05-c633ea51e334",
+    "access-control-allow-origin": "*",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.757,
+  "body": {
+    "request_id": "1f3c35d1-2888-4d4c-aa05-c633ea51e334",
+    "results": [
+      {
+        "markdown": "Dummy PDF file",
+        "metadata": {
+          "content_type": "application/pdf; qs=0.001",
+          "fetched_at": "2026-12-11T04:55:18Z",
+          "language": "en",
+          "last_modified": "Mon, 27 Aug 2007 17:15:36 GMT",
+          "origin": "live",
+          "source_url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+          "title": "Dummy PDF file"
+        },
+        "status": {
+          "status_code": 200,
+          "type": "ok"
+        },
+        "url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+      }
+    ],
+    "usage": {
+      "cost": {
+        "currency": "USD",
+        "total_cost": 0.001
+      },
+      "fetched_urls": 1
+    }
+  },
+  "probe": "context_pdf",
+  "recorded_at": "2026-12-11T04:55:18Z"
+}

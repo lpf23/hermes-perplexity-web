@@ -1,0 +1,39 @@
+{
+  "request": {
+    "path": "/v1/context",
+    "payload": {
+      "urls": [
+        "https://example.com"
+      ],
+      "formats": [
+        "markdown"
+      ],
+      "timeout_ms": 90000,
+      "bogus_field": 1
+    }
+  },
+  "status": 400,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:55:22 GMT",
+    "content-type": "application/json",
+    "content-length": "179",
+    "connection": "close",
+    "server": "cloudflare",
+    "x-request-id": "7b11abf1-a4bd-42e3-964d-1bf319648c95",
+    "access-control-allow-origin": "*",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.129,
+  "body": {
+    "error": {
+      "message": "parameter \"bogus_field\" is not supported",
+      "type": "unsupported_param",
+      "code": 400,
+      "param": "bogus_field",
+      "request_id": "7b11abf1-a4bd-42e3-964d-1bf319648c95"
+    }
+  },
+  "probe": "context_unknown_field",
+  "recorded_at": "2026-12-11T04:55:22Z"
+}

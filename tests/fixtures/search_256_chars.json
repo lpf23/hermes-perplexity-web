@@ -1,0 +1,68 @@
+{
+  "request": {
+    "path": "/search",
+    "payload": {
+      "query": "Linux homelab self-hosted AI agent configuration with Tailscale, Caddy reverse proxy, Cloudflare DNS and systemd hardening Linux homelab self-hosted AI agent configuration with Tailscale, Caddy reverse proxy, Cloudflare DNS and systemd hardening Linux homx",
+      "max_results": 5,
+      "search_type": "fast"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:54:55 GMT",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "connection": "close",
+    "server": "cloudflare",
+    "x-ratelimit-limit": "50",
+    "x-ratelimit-remaining": "49",
+    "x-ratelimit-reset": "1796964896",
+    "x-ratelimit-used": "1",
+    "x-request-id": "3e282eb6-8f67-4b9f-883a-5267534cb38e",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.269,
+  "body": {
+    "id": "3e282eb6-8f67-4b9f-883a-5267534cb38e",
+    "results": [
+      {
+        "date": "2026-04-26",
+        "last_updated": "2026-12-09",
+        "snippet": "GitHub - gr0-o-0t/homelab: A modular, secure homelab stack exposing self-hosted services exclusively over a private Tailscale network, fronted by Caddy reverse proxy with automatic wildcard TLS via Cl",
+        "title": "GitHub - gr0-o-0t/homelab: A modular, secure homelab stack exposing self-hosted services exclusively over a private Tailscale network, fronted by Caddy reverse proxy with automatic wildcard TLS via Cloudflare.",
+        "url": "https://github.com/gr0-o-0t/homelab"
+      },
+      {
+        "date": "2026-01-14",
+        "last_updated": "2026-10-13",
+        "snippet": "homelab-blueprint/docs/ARCHITECTURE.md at master \u00b7 caduff97/homelab-blueprint \u00b7 GitHub\n...\nThis document covers the technical implementation details.\n...\nThe server is a Proxmox LXC container (CT 100)",
+        "title": "homelab-blueprint/docs/ARCHITECTURE.md at master \u00b7 caduff97 ...",
+        "url": "https://github.com/caduff97/homelab-blueprint/blob/master/docs/ARCHITECTURE.md"
+      },
+      {
+        "date": "2026-11-25",
+        "last_updated": "2026-12-08",
+        "snippet": "GitHub - dev-profectus/homelab: Self-hosted Ubuntu homelab: Caddy DNS-01 HTTPS, AdGuard DNS, Tailscale, Ansible IaC, Mini-SOC, Restic backups & GPU Wake-on-LAN AI offload.\n...\nSelf-hosted Ubuntu homel",
+        "title": "GitHub - dev-profectus/homelab: Self-hosted Ubuntu homelab: Caddy DNS-01 HTTPS, AdGuard DNS, Tailscale, Ansible IaC, Mini-SOC, Restic backups & GPU Wake-on-LAN AI offload.",
+        "url": "https://github.com/dev-profectus/homelab"
+      },
+      {
+        "date": "2026-06-20",
+        "last_updated": "2026-10-19",
+        "snippet": "## What is not shell-only (honesty up front)\nAlmost all of this is fully shell-doable over SSH.\n...\n- Cloudflare Access application and policy creation: the documented path is the Cloudflare Zero\nTrus",
+        "title": "learn/subjects/proxmox/guides/12-remote-access.md at main \u00b7 akash07k/learn",
+        "url": "https://github.com/akash07k/learn/blob/main/subjects/proxmox/guides/12-remote-access.md"
+      },
+      {
+        "date": "2025-10-12",
+        "last_updated": "2026-07-31",
+        "snippet": "# Claude Agent Chat - Production Deployment\n## Deployment Summary\nSuccessfully deployed the claude-agent-chat multi-agent conversation system on Hostinger VPS with Tailscale VPN and Caddy reverse prox",
+        "title": "DEPLOYMENT.md - snedea/claude-agent-chat",
+        "url": "https://ithub.global.ssl.fastly.net/snedea/claude-agent-chat/blob/main/DEPLOYMENT.md"
+      }
+    ]
+  },
+  "probe": "search_256_chars",
+  "recorded_at": "2026-12-11T04:54:55Z"
+}

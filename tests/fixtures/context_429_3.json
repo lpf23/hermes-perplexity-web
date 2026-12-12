@@ -1,0 +1,29 @@
+{
+  "request": {
+    "path": "/v1/context",
+    "payload": null,
+    "note": "curl capture: the request payload was not saved and the error body does not show it."
+  },
+  "status": 429,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 05:09:16 GMT",
+    "content-type": "application/json",
+    "content-length": "168",
+    "server": "cloudflare",
+    "retry-after": "1",
+    "x-request-id": "fbcc1794-ee5b-4542-96ef-1f51a520e21f",
+    "access-control-allow-origin": "*",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "body": {
+    "error": {
+      "message": "Rate limit exceeded, please try again later.",
+      "type": "request_rate_limit_exceeded",
+      "code": 429,
+      "request_id": "fbcc1794-ee5b-4542-96ef-1f51a520e21f"
+    }
+  },
+  "probe": "context_429_3",
+  "recorded_at": "2026-12-11T05:09:16Z"
+}

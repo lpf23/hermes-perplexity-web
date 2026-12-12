@@ -1,0 +1,63 @@
+{
+  "request": {
+    "path": "/search",
+    "payload": {
+      "query": "site:kernel.org release notes",
+      "max_results": 5,
+      "search_type": "fast"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:55:09 GMT",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "connection": "close",
+    "server": "cloudflare",
+    "x-ratelimit-limit": "50",
+    "x-ratelimit-remaining": "49",
+    "x-ratelimit-reset": "1796964910",
+    "x-ratelimit-used": "1",
+    "x-request-id": "38ecacf0-64bb-4116-996e-707adcfc6044",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.215,
+  "body": {
+    "id": "38ecacf0-64bb-4116-996e-707adcfc6044",
+    "results": [
+      {
+        "last_updated": "2026-12-07",
+        "snippet": "Linux kernel release 6.x <http://kernel.org/> \u2014 The Linux Kernel documentation\n# The Linux Kernel\n7.4.0-rc6\nWorking with the development community\n...\n# Linux kernel release 6.x < http://kernel.org/ >",
+        "title": "Linux kernel release 6.x <http://kernel.org/>",
+        "url": "https://www.kernel.org/doc/html/latest/admin-guide/README.html"
+      },
+      {
+        "last_updated": "2026-12-07",
+        "snippet": "Linux kernel release 6.x <http://kernel.org/> \u2014 The Linux Kernel documentation\n# The Linux Kernel\n7.4.0-rc6\nWorking with the development community\n...\n# Linux kernel release 6.x < http://kernel.org/ >",
+        "title": "Linux kernel release 6.x <http://kernel.org/>",
+        "url": "https://docs.kernel.org/admin-guide/README.html"
+      },
+      {
+        "last_updated": "2026-03-13",
+        "snippet": "Util-linux 2.35 Release Notes\n=============================\nRelease highlights\n------------------\nagetty(8) now provides a new command-line option --show-issue to print issue\nfile(s) on the current te",
+        "title": "Util-linux 2.35 Release Notes - Release highlights",
+        "url": "https://www.kernel.org/pub/linux/utils/util-linux/v2.35/v2.35-ReleaseNotes"
+      },
+      {
+        "last_updated": "2026-10-10",
+        "snippet": "Linux kernel release 6.x <http://kernel.org/> \u2014 The Linux Kernel documentation\n# The Linux Kernel\n6.11.0\n...\n# Linux kernel release 6.x < http://kernel.org/ > \u00b6\nThese are the release notes for Linux v",
+        "title": "Linux kernel release 6.x <http://kernel.org ...",
+        "url": "https://www.kernel.org/doc/html/v6.11/admin-guide/README.html"
+      },
+      {
+        "last_updated": "2026-11-11",
+        "snippet": "Linux kernel release 6.x <http://kernel.org/> \u2014 The Linux Kernel documentation\n# The Linux Kernel\n7.0.0-rc2\n...\n# Linux kernel release 6.x < http://kernel.org/ > \u00b6\nThese are the release notes for Linu",
+        "title": "The Linux Kernel documentation",
+        "url": "https://kernel.org/doc/html/v7.0-rc2/admin-guide/README.html"
+      }
+    ]
+  },
+  "probe": "search_site_operator",
+  "recorded_at": "2026-12-11T04:55:09Z"
+}

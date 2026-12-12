@@ -1,0 +1,68 @@
+{
+  "request": {
+    "path": "/search",
+    "payload": {
+      "query": "Linux homelab self-hosted AI agent configuration with Tailscale, Caddy reverse proxy, Cloudflare DNS and systemd hardening Linux homelab self-hosted AI agent configuration with Tailscale, Caddy reverse proxy, Cloudflare DNS and systemd hardening Linux homelab self-hosted AI agent configuration withx",
+      "max_results": 5,
+      "search_type": "fast"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:54:58 GMT",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "connection": "close",
+    "server": "cloudflare",
+    "x-ratelimit-limit": "50",
+    "x-ratelimit-remaining": "49",
+    "x-ratelimit-reset": "1796964899",
+    "x-ratelimit-used": "1",
+    "x-request-id": "efd561d8-7a07-4854-afe5-9f3d960dddcd",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.253,
+  "body": {
+    "id": "efd561d8-7a07-4854-afe5-9f3d960dddcd",
+    "results": [
+      {
+        "date": "2026-04-26",
+        "last_updated": "2026-12-09",
+        "snippet": "GitHub - gr0-o-0t/homelab: A modular, secure homelab stack exposing self-hosted services exclusively over a private Tailscale network, fronted by Caddy reverse proxy with automatic wildcard TLS via Cl",
+        "title": "GitHub - gr0-o-0t/homelab: A modular, secure homelab stack exposing self-hosted services exclusively over a private Tailscale network, fronted by Caddy reverse proxy with automatic wildcard TLS via Cloudflare.",
+        "url": "https://github.com/gr0-o-0t/homelab"
+      },
+      {
+        "date": "2026-01-14",
+        "last_updated": "2026-10-13",
+        "snippet": "homelab-blueprint/docs/ARCHITECTURE.md at master \u00b7 caduff97/homelab-blueprint \u00b7 GitHub\n...\nPrivate services bind to `127.0.0.1` inside the LXC, so they're unreachable from the LAN directly \u2014 only acce",
+        "title": "homelab-blueprint/docs/ARCHITECTURE.md at master \u00b7 caduff97 ...",
+        "url": "https://github.com/caduff97/homelab-blueprint/blob/master/docs/ARCHITECTURE.md"
+      },
+      {
+        "date": "2024-02-23",
+        "last_updated": "2026-10-23",
+        "snippet": "GCPTailWall/setup_tailscale.sh at main \u00b7 danielraffel/GCPTailWall \u00b7 GitHub\n...\n# setup_tailscale.sh\n...\n# setup_tailscale.sh\n...\n#!/bin/bash\n# Uncomment the next line for some help debugging\n# set -x\n",
+        "title": "GCPTailWall/setup_tailscale.sh at main - GitHub",
+        "url": "https://github.com/danielraffel/GCPTailWall/blob/main/setup_tailscale.sh?ref=danielraffel.me"
+      },
+      {
+        "date": "2026-05-07",
+        "last_updated": "2026-05-16",
+        "snippet": "## The threat models that actually matter\n- **Solo homelab.** Threat: someone on your LAN reaches your AI services.\nMitigation: bind to loopback, expose only via Tailscale.\n...\n## Network exposure: bi",
+        "title": "Securing a local-AI deployment \u2014 auth, network, sandbox, audit (May 2026) | RunLocalAI",
+        "url": "https://www.runlocalai.co/systems/local-ai-security"
+      },
+      {
+        "date": "2026-11-25",
+        "last_updated": "2026-12-08",
+        "snippet": "GitHub - dev-profectus/homelab: Self-hosted Ubuntu homelab: Caddy DNS-01 HTTPS, AdGuard DNS, Tailscale, Ansible IaC, Mini-SOC, Restic backups & GPU Wake-on-LAN AI offload.\n...\nSelf-hosted Ubuntu homel",
+        "title": "GitHub - dev-profectus/homelab: Self-hosted Ubuntu homelab: Caddy DNS-01 HTTPS, AdGuard DNS, Tailscale, Ansible IaC, Mini-SOC, Restic backups & GPU Wake-on-LAN AI offload.",
+        "url": "https://github.com/dev-profectus/homelab"
+      }
+    ]
+  },
+  "probe": "search_300_chars",
+  "recorded_at": "2026-12-11T04:54:58Z"
+}

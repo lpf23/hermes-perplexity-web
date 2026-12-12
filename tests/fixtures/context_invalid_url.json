@@ -1,0 +1,48 @@
+{
+  "request": {
+    "path": "/v1/context",
+    "payload": {
+      "urls": [
+        "not-a-url"
+      ],
+      "formats": [
+        "markdown"
+      ],
+      "timeout_ms": 90000
+    }
+  },
+  "status": 200,
+  "headers": {
+    "date": "Fri, 11 Dec 2026 04:55:19 GMT",
+    "content-type": "application/json",
+    "content-length": "217",
+    "connection": "close",
+    "server": "cloudflare",
+    "x-request-id": "83b3212d-c7f0-4e71-8ef1-f359b4fe1513",
+    "access-control-allow-origin": "*",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  },
+  "elapsed_s": 0.116,
+  "body": {
+    "request_id": "83b3212d-c7f0-4e71-8ef1-f359b4fe1513",
+    "results": [
+      {
+        "status": {
+          "message": "The URL is invalid.",
+          "type": "invalid_url"
+        },
+        "url": "not-a-url"
+      }
+    ],
+    "usage": {
+      "cost": {
+        "currency": "USD",
+        "total_cost": 0
+      },
+      "fetched_urls": 0
+    }
+  },
+  "probe": "context_invalid_url",
+  "recorded_at": "2026-12-11T04:55:19Z"
+}
