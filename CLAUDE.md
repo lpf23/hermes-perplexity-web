@@ -28,7 +28,7 @@ They need **Python 3.14** (Hermes's core dependencies require it) and a Hermes A
 ```sh
 # Once: Hermes at a pinned ref, installed from its lockfile (as CI does)
 git clone https://github.com/NousResearch/hermes-agent.git ../hermes
-cd ../hermes && git checkout 750c82d8c6ea29fe0d431cd71d4baef86692eb64   # v1.0.2
+cd ../hermes && git checkout 3158e0779add50282a6fa69e16e4eb2a26a9a623   # v1.0.4
 UV_PROJECT_ENVIRONMENT=../hermes-venv uv sync --frozen --group dev --python 3.14
 cd -
 
@@ -37,7 +37,7 @@ HERMES_SOURCE=../hermes HERMES_PYTHON=../hermes-venv/bin/python HERMES_HOME=$(mk
 (cd ../hermes && ../hermes-venv/bin/python -m hermes_cli.main plugins validate "$OLDPWD" --install-deps)
 ```
 
-- CI (`.github/workflows/tests.yml`) runs both commands against Hermes **v0.21.6** (the `requires_hermes` floor) and **v1.0.2** (the version in production). Both must pass. Plain pip can't resolve Hermes v1.0+; use `uv sync --frozen`.
+- CI (`.github/workflows/tests.yml`) runs both commands against Hermes **v0.21.6** (the `requires_hermes` floor) and **v1.0.4** (the version in production). Both must pass. Plain pip can't resolve Hermes v1.0+; use `uv sync --frozen`.
 - Expected skips: on 0.21.6, two tests that need Hermes 1.0 features (`is_origin_http_error`, `_gate_final_urls`); on both, the 3 live tests.
 - The validator's warning about the private `tools.context.is_interrupted` import is accepted (decided Dec 12, 2026). Don't "fix" it.
 - Live tests: plain pytest with `-m live` (Hermes's config deselects `live`, and `scripts/test.sh` may blank env vars). Use the low-limit test key, never a profile key; see the README. Don't run them unless asked: they spend money.
