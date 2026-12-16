@@ -2,7 +2,7 @@
 
 `hermes-perplexity-web` is a Hermes Agent web backend, provider name `plexity`. It sends `web_search` to Perplexity's Search API (`POST /search`) and `web_extract` to its Context API (`POST /v1/context`, which returns whole pages as Markdown). It is derived from `hermes-deepseek-web` 0.2.0 (MIT, Adolanium); keep both copyright lines in `LICENSE`.
 
-It runs in production in one of the maintainer's Hermes profiles, installed with `hermes plugins install lpf23/hermes-perplexity-web` (no `--ref`), so it tracks `main`. An installed copy moves to the newest `main` when `hermes plugins update hermes-perplexity-web` runs, or on its own if the profile turned on `plugins.auto_apply` (off by default; otherwise the gateway only checks once a day and logs that an update exists). **Treat every merge to `main` as able to reach production.**
+It runs in production in two of the maintainer's Hermes installs (the `assistant` profile on orang-mint and the agent on midnightcruiser), installed with `hermes plugins install lpf23/hermes-perplexity-web` (no `--ref`), so it tracks `main`. An installed copy moves to the newest `main` when `hermes plugins update hermes-perplexity-web` runs, or on its own if the profile turned on `plugins.auto_apply` (off by default; otherwise the gateway only checks once a day and logs that an update exists). **Treat every merge to `main` as able to reach production.**
 
 ## Layout
 
