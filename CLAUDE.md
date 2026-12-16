@@ -46,6 +46,7 @@ HERMES_SOURCE=../hermes HERMES_PYTHON=../hermes-venv/bin/python HERMES_HOME=$(mk
 
 **Secrets and privacy**
 - The key is read only through `agent.secret_scope.get_secret` (per profile). Never log it, put it in an error, or send it anywhere but `api.perplexity.ai`.
+- **Secret check:** `.githooks/pre-commit` stops commits that look like they contain a secret. Git leaves it off in a new clone until you run `git config core.hooksPath .githooks` there. Never use `--no-verify` to get past it; show Lee the match instead. `.githooks/secret-patterns` and `.claude/hooks/guard.sh` hold the same patterns, so add a new key format to both.
 - Every `httpx` client is built with `**_client_options()`, whose cookie jar refuses all cookies.
 - Headers: only `Accept`, `Authorization` and `User-Agent: hermes-perplexity-web/<version>`. No `X-Pplx-Integration`, no referrer.
 - Error text shown to the model is short, says what to do, and is capped at 300 characters (`_MESSAGE_MAX`).
