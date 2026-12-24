@@ -128,7 +128,7 @@ Then check the plugin as Hermes does:
 hermes plugins validate . --install-deps
 ```
 
-CI runs both on every push, against Hermes 0.21.6 and 1.0.4 on Python 3.14.
+CI runs both on every push, against Hermes 0.21.6 and 1.1.0 on Python 3.14.
 
 `tests/fixtures/` holds live responses recorded on 2026-12-11, with snippets and Markdown cut to 200 characters; the tests replay each one through the parser. The payloads of the four curl captures were filled in from the commands that made them.
 
